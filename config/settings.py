@@ -130,7 +130,7 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 STATICFILES_DIRS = [BASE_DIR / "static"]
 
-# --- PromptLens settings ---------------------------------------------------
+# --- visgen settings ---------------------------------------------------
 # Image generation (Phase 1). Keys live in .env, never in code.
 CLOUDFLARE_ACCOUNT_ID = os.environ.get("CLOUDFLARE_ACCOUNT_ID", "")
 CLOUDFLARE_API_TOKEN = os.environ.get("CLOUDFLARE_API_TOKEN", "")
@@ -139,3 +139,15 @@ CLOUDFLARE_MODEL = os.environ.get("CLOUDFLARE_MODEL", "@cf/black-forest-labs/flu
 CLOUDFLARE_DAILY_IMAGE_CAP = int(os.environ.get("CLOUDFLARE_DAILY_IMAGE_CAP", "100"))
 POLLINATIONS_API_KEY = os.environ.get("POLLINATIONS_API_KEY", "")
 AI_HORDE_API_KEY = os.environ.get("AI_HORDE_API_KEY", "0000000000")  # anonymous key
+AI_HORDE_MAX_WAIT_SECONDS = int(os.environ.get("AI_HORDE_MAX_WAIT_SECONDS", "120"))
+# Per-provider daily caps (UTC). Cloudflare's is the important one.
+PROVIDER_DAILY_CAPS = {
+    "cloudflare": CLOUDFLARE_DAILY_IMAGE_CAP,
+    "pollinations": int(os.environ.get("POLLINATIONS_DAILY_IMAGE_CAP", "200")),
+    "horde": int(os.environ.get("HORDE_DAILY_IMAGE_CAP", "200")),
+}
+MAX_PROMPT_LENGTH = 1000
+
+# Uploaded/generated files. Phase 6 swaps this for Cloudflare R2.
+MEDIA_URL = "/media/"
+MEDIA_ROOT = BASE_DIR / "media"

@@ -1,0 +1,15 @@
+{% if outcome.ok %}
+  <figure class="max-w-xl">
+    <img src="{{ outcome.image.url }}" alt="{{ outcome.image.prompt }}" class="rounded-lg w-full">
+    <figcaption class="mt-3 text-sm text-neutral-400">
+      {{ outcome.image.prompt }}<br>
+      <span class="text-neutral-500">via {{ outcome.image.provider }} · seed {{ outcome.image.seed }}</span>
+    </figcaption>
+  </figure>
+{% elif outcome %}
+  <p class="text-amber-400 mb-4">Live generation is unavailable right now. Here are some saved images.</p>
+  <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+    {% for img in samples %}<img src="{{ img.url }}" alt="{{ img.prompt }}" class="rounded-lg">{% empty %}
+    <p class="text-neutral-500">No saved images yet.</p>{% endfor %}
+  </div>
+{% endif %}

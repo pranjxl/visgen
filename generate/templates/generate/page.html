@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Generate · visgen{% endblock %}
+{% block content %}
+<h1 class="text-3xl font-bold mb-6">Generate an image</h1>
+<form hx-post="/generate/" hx-target="#result" hx-indicator="#spinner" class="flex gap-3 max-w-3xl">
+  {% csrf_token %}
+  <input name="prompt" required maxlength="1000" value="{{ prompt|default:'' }}"
+         placeholder="a lighthouse on a cliff at sunset, oil painting"
+         class="flex-1 rounded-lg bg-neutral-900 border border-neutral-700 px-4 py-3">
+  <button class="rounded-lg bg-white text-black px-5 font-medium">Generate</button>
+</form>
+<p id="spinner" class="htmx-indicator mt-4 text-neutral-400">Generating… free providers can take up to a couple of minutes.</p>
+<div id="result" class="mt-8">{% include "generate/_result.html" %}</div>
+{% endblock %}

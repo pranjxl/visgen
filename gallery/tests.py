@@ -6,4 +6,4 @@ class Phase0Tests(TestCase):
         self.assertEqual(self.client.get("/health/").json(), {"status": "ok"})
 
     def test_home(self):
-        self.assertContains(self.client.get("/"), "PromptLens")
+        self.assertContains(self.client.get("/"), "visgen")

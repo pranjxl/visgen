@@ -1,3 +1,5 @@
 from django.contrib import admin
 
-# Register your models here.
+from .models import DailyUsage
+
+admin.site.register(DailyUsage)
