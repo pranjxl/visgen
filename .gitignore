@@ -1,0 +1,12 @@
+.env
+.env.example
+*.sqlite3
+__pycache__/
+*.pyc
+.venv/
+venv/
+staticfiles/
+media/
+data/
+*.faiss
+*.npy
