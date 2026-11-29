@@ -89,7 +89,12 @@ def generate_image(prompt: str, width: int = 1024, height: int = 1024, only: str
             width=result.width,
             height=result.height,
         )
-        image.image.save(f"{uuid.uuid4().hex}.{result.extension}", ContentFile(result.image_bytes), save=False)
+        try:
+            image.image.save(f"{uuid.uuid4().hex}.{result.extension}", ContentFile(result.image_bytes), save=False)
+        except Exception as exc:  # storage (Hugging Face) unreachable: report it instead of crashing
+            log.error("could not store image from %s: %s", provider.name, exc)
+            outcome.attempts.append({"provider": provider.name, "status": "storage_error", "detail": str(exc)[:200]})
+            return outcome
         try:
             attach_thumbnail(image, result.image_bytes)
         except Exception as exc:  # a bad thumbnail must not lose the image

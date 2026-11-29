@@ -27,7 +27,7 @@ Run the tests with `python manage.py test`.
 | Search embeddings | CLIP; image vectors computed once on Kaggle/Colab |
 | Query embedding | Quantized ONNX CLIP text encoder on CPU (fits a 512 MB host) |
 | Vector search | pgvector in free hosted Postgres (Neon or Supabase) |
-| Images | Cloudflare R2 free tier |
+| Images | Hugging Face dataset repo (free, public) |
 | Hosting | Render free web service + uptime pinger on `/health/` |
 
 ## Apps
@@ -46,8 +46,8 @@ Run the tests with `python manage.py test`.
 | 2 | Dataset + embeddings: DiffusionDB (CC0), CLIP on Kaggle, int8 ONNX text encoder | 7 | Done |
 | 3 | Search backend: pgvector table, `/api/search`, "find similar", pagination | 5 | Done |
 | 4 | Frontend: masonry grid, infinite scroll, detail page, copy prompt, Generate page, likes/history | 9 | Done |
-| 5 | Index growth: new generations embedded and added to search | 3 | Built, needs your check |
-| 6 | Deployment: Render, Neon/Supabase, R2, uptime monitor, secrets | 5 | |
+| 5 | Index growth: new generations embedded and added to search | 3 | Done |
+| 6 | Deployment: Render, Neon, Hugging Face, uptime monitor, secrets | 5 | Built, needs deploy |
 | 7 | Hardening: rate limits, prompt safety filter, error states, demo GIF | 5 | |
 | | **Total** | **~42** | |
 
@@ -207,3 +207,78 @@ python manage.py embed_pending --loop        # keep watching for new generations
 ```
 
 Images that cannot be opened are marked with `embed_error` and skipped; retry them with `--retry-failed`.
+
+## Phase 6: Deploy (all free, no card needed)
+
+```
+Browser ──> Render (Django + gunicorn, 512 MB) ──> Neon (Postgres + pgvector)
+   │              │  └─ text encoder (w8 ONNX, downloaded from Hugging Face at build time)
+   │              └─ repository_dispatch ──> GitHub Actions (embeds new images, 7 GB RAM)
+   └──────────────> Hugging Face dataset repo (images, public URLs)
+```
+
+Measured locally with production settings, a full-size w8 encoder and 40k vectors in Postgres:
+about 300 MB for the worker plus 28 MB for gunicorn's master, and about 14 ms per warm search page.
+
+### 1. Pick the Render region
+
+Neon's region is fixed when the project is created. Find it in your `DATABASE_URL` host
+(e.g. `ep-xxx.ap-southeast-1.aws.neon.tech`) and set `region:` in `render.yaml`:
+
+| Neon | Render |
+|---|---|
+| aws-ap-southeast-1 | singapore |
+| aws-eu-central-1 | frankfurt |
+| aws-us-east-1, aws-us-east-2 | ohio |
+| aws-us-west-2 | oregon |
+
+### 2. Hugging Face: one public dataset repo for all images
+
+1. huggingface.co → Settings → Access Tokens → **New token**, type **Write**. Copy it (`hf_...`).
+2. Add to `.env` (keep `DATABASE_URL` pointing at Neon):
+   ```
+   HF_REPO_ID=<your-hf-username>/visgen-images
+   HF_TOKEN=hf_...
+   ```
+   The repo is created automatically as a **public** dataset on the first upload.
+
+Images are served from `https://huggingface.co/datasets/<repo>/resolve/main/...`. Dataset thumbnails are
+stored in 256 subfolders (`dataset/ab/ab12....webp`) because Hugging Face allows fewer than 10k files per
+folder; the database keeps the original names.
+
+### 3. Upload images and the encoder (from your PC)
+
+```bash
+pip install -r requirements.txt
+python manage.py upload_media        # ~40k thumbnails in 500-file commits; re-run to resume
+python manage.py upload_encoder data/visgen_index/text_encoder/candidates/text_encoder_w8.onnx
+```
+
+`upload_encoder` prints the `TEXT_ENCODER_URL` to give Render. From now on, local dev also shows images
+from Hugging Face and saves new generations there.
+
+### 4. Deploy on Render
+
+1. Push to GitHub.
+2. Render → New → **Blueprint** → choose the repo. It reads `render.yaml`.
+3. Fill in the values it asks for: `DATABASE_URL`, `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN`,
+   `HF_REPO_ID`, `HF_TOKEN`, `TEXT_ENCODER_URL`. Leave the two `GITHUB_DISPATCH_*` empty for now.
+4. Deploy. The build log should end with `Text encoder ready.`; the runtime log shows `text encoder loaded`.
+
+### 5. Turn on automatic embedding (GitHub Actions)
+
+1. GitHub → repo → Settings → Secrets and variables → Actions → add: `DATABASE_URL`, `DJANGO_SECRET_KEY`
+   (any long random string), `HF_REPO_ID`, `HF_TOKEN`.
+2. Actions → "Embed new images" → **Run workflow** once; it should end with "Embedded N" or "Nothing to embed".
+3. GitHub → Settings → Developer settings → Fine-grained token: only this repo, permission
+   **Contents: Read and write**. On Render set `GITHUB_DISPATCH_REPO=<you>/visgen` and `GITHUB_DISPATCH_TOKEN`.
+4. Generate an image on the live site; within about two minutes it shows up in search.
+
+### 6. Keep it awake
+
+UptimeRobot (free) → HTTP monitor → `https://<your-app>.onrender.com/health/`, every 5 minutes.
+Render's free plan has 750 instance hours a month, enough for one service running all month.
+
+`/health/` deliberately does not touch the database, so Neon still sleeps when idle. Keeping Neon awake
+24/7 would use more than the 100 free CU-hours a month. The first search after a quiet spell is
+about half a second slower while Neon wakes up.

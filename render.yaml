@@ -1,0 +1,40 @@
+# Render Blueprint: New > Blueprint > pick this repo.
+# IMPORTANT: set "region" to match your Neon project (Neon's region can't change):
+#   aws-ap-southeast-1 -> singapore, aws-eu-central-1 -> frankfurt,
+#   aws-us-east-2 / aws-us-east-1 -> ohio, aws-us-west-2 -> oregon
+services:
+  - type: web
+    name: visgen
+    runtime: python
+    plan: free
+    region: singapore
+    buildCommand: ./build.sh
+    startCommand: gunicorn config.wsgi:application -c gunicorn.conf.py
+    healthCheckPath: /health/
+    autoDeploy: true
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.8"
+      - key: DJANGO_DEBUG
+        value: "0"
+      - key: DJANGO_SECRET_KEY
+        generateValue: true
+      # Values below are entered in the Render dashboard (sync: false keeps them out of git).
+      - key: DATABASE_URL
+        sync: false
+      - key: CLOUDFLARE_ACCOUNT_ID
+        sync: false
+      - key: CLOUDFLARE_API_TOKEN
+        sync: false
+      - key: CLOUDFLARE_DAILY_IMAGE_CAP
+        value: "100"
+      - key: HF_REPO_ID
+        sync: false
+      - key: HF_TOKEN
+        sync: false
+      - key: TEXT_ENCODER_URL
+        sync: false
+      - key: GITHUB_DISPATCH_REPO
+        sync: false
+      - key: GITHUB_DISPATCH_TOKEN
+        sync: false

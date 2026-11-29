@@ -14,6 +14,7 @@ import os
 from pathlib import Path
 
 import dj_database_url
+from django.core.exceptions import ImproperlyConfigured
 from dotenv import load_dotenv
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
@@ -25,12 +26,18 @@ load_dotenv(BASE_DIR / ".env")
 # See https://docs.djangoproject.com/en/5.2/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY", "dev-only-insecure-key")
-
-# SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = os.environ.get("DJANGO_DEBUG", "1") == "1"
+SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY", "")
+if not SECRET_KEY:
+    if not DEBUG:
+        raise ImproperlyConfigured("DJANGO_SECRET_KEY must be set when DJANGO_DEBUG=0")
+    SECRET_KEY = "dev-only-insecure-key"
 
-ALLOWED_HOSTS = os.environ.get("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1").split(",")
+ALLOWED_HOSTS = [h.strip() for h in os.environ.get("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1").split(",") if h.strip()]
+RENDER_EXTERNAL_HOSTNAME = os.environ.get("RENDER_EXTERNAL_HOSTNAME")  # set automatically by Render
+if RENDER_EXTERNAL_HOSTNAME:
+    ALLOWED_HOSTS.append(RENDER_EXTERNAL_HOSTNAME)
+CSRF_TRUSTED_ORIGINS = [f"https://{h}" for h in ALLOWED_HOSTS if h not in ("localhost", "127.0.0.1")]
 
 
 # Application definition
@@ -50,6 +57,7 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    "whitenoise.middleware.WhiteNoiseMiddleware",  # serves /static/ efficiently in production
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
@@ -153,9 +161,31 @@ PROVIDER_DAILY_CAPS = {
 }
 MAX_PROMPT_LENGTH = 1000
 
-# Uploaded/generated files. Phase 6 swaps this for Cloudflare R2.
-MEDIA_URL = "/media/"
+# ---------------------------------------------------------------------------
+# Files. Static: whitenoise. Media (images): local folder, or Hugging Face when HF_REPO_ID is set.
+# ---------------------------------------------------------------------------
 MEDIA_ROOT = BASE_DIR / "media"
+STATIC_ROOT = BASE_DIR / "staticfiles"
+
+# Images live in a public Hugging Face dataset repo when HF_REPO_ID is set (free, no card).
+HF_REPO_ID = os.environ.get("HF_REPO_ID", "")   # e.g. pranjxl/visgen-images
+HF_TOKEN = os.environ.get("HF_TOKEN", "")       # write token; needed only to upload new images
+USE_HF = bool(HF_REPO_ID)
+
+if USE_HF:
+    MEDIA_URL = f"https://huggingface.co/datasets/{HF_REPO_ID}/resolve/main/"
+    _default_storage = {"BACKEND": "gallery.hf_storage.HFStorage"}
+else:
+    MEDIA_URL = "/media/"
+    _default_storage = {"BACKEND": "django.core.files.storage.FileSystemStorage"}
+
+STORAGES = {
+    "default": _default_storage,
+    "staticfiles": {
+        "BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage" if DEBUG
+        else "whitenoise.storage.CompressedManifestStaticFilesStorage",
+    },
+}
 
 # Phase 2 search index (unzipped visgen_index.zip from Kaggle)
 VISGEN_INDEX_DIR = Path(os.environ.get("VISGEN_INDEX_DIR", BASE_DIR / "data" / "visgen_index"))
@@ -170,3 +200,26 @@ CLIP_MODEL_NAME = os.environ.get("CLIP_MODEL_NAME", "openai/clip-vit-base-patch3
 # Optional: after each generation, ask GitHub Actions to embed it (see .github/workflows/embed-images.yml)
 GITHUB_DISPATCH_REPO = os.environ.get("GITHUB_DISPATCH_REPO", "")    # e.g. pranjxl/visgen
 GITHUB_DISPATCH_TOKEN = os.environ.get("GITHUB_DISPATCH_TOKEN", "")  # fine-grained token, Contents: read & write
+
+# ---------------------------------------------------------------------------
+# Production hardening (only when DEBUG is off)
+# ---------------------------------------------------------------------------
+if not DEBUG:
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")  # Render terminates TLS
+    SECURE_SSL_REDIRECT = True
+    SECURE_REDIRECT_EXEMPT = [r"^health/$"]  # platform health checks may use plain HTTP
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+    SECURE_HSTS_SECONDS = 60 * 60 * 24 * 30
+    SECURE_CONTENT_TYPE_NOSNIFF = True
+    SECURE_REFERRER_POLICY = "same-origin"
+
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "handlers": {"console": {"class": "logging.StreamHandler"}},
+    "root": {"handlers": ["console"], "level": "INFO" if not DEBUG else "WARNING"},
+}
+
+# Phase 6: where the build downloads the text encoder from (public Hugging Face folder)
+TEXT_ENCODER_URL = os.environ.get("TEXT_ENCODER_URL", "").rstrip("/")
