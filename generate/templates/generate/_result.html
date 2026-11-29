@@ -3,28 +3,26 @@
 {% endif %}
 {% if outcome.ok %}
   {% with img=outcome.image %}
-  <figure class="overflow-hidden rounded-xl border border-neutral-800 bg-neutral-900">
+  <figure class="panel overflow-hidden p-3">
     <a href="{% url 'image_detail' img.id %}"><img src="{{ img.url }}" alt="{{ img.prompt|truncatechars:120 }}"
-       style="aspect-ratio: {{ img.width }} / {{ img.height }}" class="block w-full"></a>
-    <figcaption class="space-y-3 p-4">
-      <p id="result-prompt" class="text-sm text-neutral-200">{{ img.prompt }}</p>
-      <div class="flex flex-wrap items-center gap-2 text-sm">
-        <a href="{% url 'image_detail' img.id %}" class="rounded-lg bg-violet-500 hover:bg-violet-400 px-3 py-1.5 font-medium text-white">Open</a>
-        <button data-copy="#result-prompt" class="rounded-lg border border-neutral-700 hover:border-neutral-500 px-3 py-1.5">Copy prompt</button>
-        <a href="{{ img.url }}" download class="rounded-lg border border-neutral-700 hover:border-neutral-500 px-3 py-1.5">Download</a>
-        <span class="text-neutral-500">via {{ img.provider }}</span>
+       style="aspect-ratio: {{ img.width }} / {{ img.height }}" class="block w-full rounded-2xl"></a>
+    <figcaption class="space-y-4 p-3 pt-5">
+      <p id="result-prompt" class="leading-relaxed text-ink">{{ img.prompt }}</p>
+      <div class="flex flex-wrap items-center gap-2.5 text-sm">
+        <a href="{% url 'image_detail' img.id %}" class="btn-primary">Open image</a>
+        <button data-copy="#result-prompt" class="btn-ghost">Copy prompt</button>
+        <a href="{{ img.url }}" download class="btn-ghost">Download</a>
+        <span class="text-haze">Made with {{ img.provider }}</span>
       </div>
     </figcaption>
   </figure>
   {% endwith %}
 {% elif outcome %}
-  <div class="rounded-xl border border-amber-500/40 bg-amber-500/10 p-4 text-amber-200">
-    Live generation is busy right now (all free providers are at their limit). Here are some saved images instead. Try again in a minute.
-  </div>
+  {% include "_notice.html" with message="All free image services are busy right now. Try again in a minute; here are some saved images meanwhile." tone="warn" %}
   {% if samples %}
-  <div class="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+  <div class="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
     {% for img in samples %}
-      <a href="{% url 'image_detail' img.id %}"><img src="{{ img.thumb_url }}" alt="{{ img.prompt|truncatechars:80 }}" loading="lazy" class="rounded-lg"></a>
+      <a href="{% url 'image_detail' img.id %}" class="card"><img src="{{ img.thumb_url }}" alt="{{ img.prompt|truncatechars:80 }}" loading="lazy" class="card-img"></a>
     {% endfor %}
   </div>
   {% endif %}

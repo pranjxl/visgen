@@ -1,39 +1,81 @@
 {% extends "base.html" %}
-{% block title %}{% if q %}{{ q }} · visgen{% else %}visgen · search AI images by meaning{% endif %}{% endblock %}
+{% block title %}{% if q %}{{ q }} · visgen{% else %}visgen: search AI images by meaning{% endif %}{% endblock %}
+{% block body_class %}{% if q %}calm{% else %}lush{% endif %}{% endblock %}
 {% block content %}
-<section class="{% if q %}mb-6{% else %}mb-10 pt-6 sm:pt-12 text-center{% endif %}">
-  {% if not q %}
-  <h1 class="text-3xl sm:text-5xl font-bold tracking-tight">Search AI images <span class="text-violet-400">by meaning</span></h1>
-  <p class="mt-3 text-neutral-400 max-w-2xl mx-auto">
-    {{ total|floatformat:"0g" }} images indexed with CLIP. Type what you want to see, not the exact words of the prompt.
+{% if not q %}
+<section class="max-w-4xl pb-16 pt-6 sm:pt-16 lg:pb-24">
+  <h1 class="headline text-[clamp(2.75rem,8vw,6.25rem)] leading-[.95]" data-text="Describe it. See it.">Describe it.<br>See it.</h1>
+  <p class="mt-7 max-w-[34rem] text-lg leading-relaxed text-haze sm:text-xl">
+    Search {{ total|floatformat:"0g" }} AI-generated images by what's in them, not by the words in their prompts.
+    Can't find it? Generate it.
   </p>
-  {% endif %}
-  <form action="/" method="get" class="mt-6 flex gap-2 {% if not q %}max-w-2xl mx-auto{% else %}max-w-3xl{% endif %}" role="search">
-    <input type="search" name="q" value="{{ q }}" maxlength="1000" autocomplete="off" {% if not q %}autofocus{% endif %}
-           placeholder="a cozy cabin in a snowy forest at night"
-           aria-label="Search images"
-           class="flex-1 min-w-0 rounded-xl bg-neutral-900 border border-neutral-700 px-4 py-3 text-base focus:outline-none focus:border-violet-500">
-    <button class="rounded-xl bg-violet-500 hover:bg-violet-400 text-white px-5 font-medium">Search</button>
+  <form action="/" method="get" role="search" class="search-shell mt-10 max-w-2xl">
+    <input type="search" name="q" maxlength="1000" autocomplete="off" autofocus
+           placeholder="a cozy cabin in a snowy forest at night" aria-label="Describe the image you want" class="field">
+    <button class="btn-primary shrink-0">Search</button>
   </form>
-  {% if not q %}
-  <div class="mt-4 flex flex-wrap justify-center gap-2 text-sm">
-    <a href="/?q=castle+on+a+hill+at+sunset" class="rounded-full border border-neutral-700 px-3 py-1 text-neutral-300 hover:border-violet-500">castle on a hill at sunset</a>
-    <a href="/?q=cyberpunk+street+in+the+rain" class="rounded-full border border-neutral-700 px-3 py-1 text-neutral-300 hover:border-violet-500">cyberpunk street in the rain</a>
-    <a href="/?q=portrait+of+an+old+fisherman" class="rounded-full border border-neutral-700 px-3 py-1 text-neutral-300 hover:border-violet-500">portrait of an old fisherman</a>
-    <a href="/?q=cute+robot+made+of+wood" class="rounded-full border border-neutral-700 px-3 py-1 text-neutral-300 hover:border-violet-500">cute robot made of wood</a>
-    <a href="/?q=underwater+city+bioluminescent" class="rounded-full border border-neutral-700 px-3 py-1 text-neutral-300 hover:border-violet-500">underwater city, bioluminescent</a>
+  <div class="mt-5 flex flex-wrap gap-2.5">
+    <a href="/?q=castle+on+a+hill+at+sunset" class="chip">castle on a hill at sunset</a>
+    <a href="/?q=cyberpunk+street+in+the+rain" class="chip">cyberpunk street in the rain</a>
+    <a href="/?q=portrait+of+an+old+fisherman" class="chip">portrait of an old fisherman</a>
+    <a href="/?q=cute+robot+made+of+wood" class="chip">cute robot made of wood</a>
+    <a href="/?q=underwater+city+bioluminescent" class="chip">underwater city, bioluminescent</a>
   </div>
-  {% endif %}
+  <ul class="mt-12 flex flex-wrap gap-2" aria-label="Technologies">
+    <li class="tech">CLIP ViT-B/32</li><li class="tech">pgvector HNSW</li><li class="tech">ONNX Runtime</li>
+    <li class="tech">FLUX.1 schnell</li><li class="tech">Django + HTMX</li>
+  </ul>
+</section>
+
+<section aria-labelledby="how" class="panel mb-20 p-6 sm:p-10">
+  <h2 id="how" class="font-display text-xl font-medium sm:text-2xl">How a search works</h2>
+  <ol class="mt-8 grid gap-8 md:grid-cols-3 md:gap-10">
+    <li>
+      <span class="font-display text-sm text-vein">1</span>
+      <h3 class="mt-2 font-semibold text-ink">You describe an image</h3>
+      <p class="mt-2 leading-relaxed text-haze">CLIP turns your words into 512 numbers that capture their meaning.</p>
+    </li>
+    <li>
+      <span class="font-display text-sm text-vein">2</span>
+      <h3 class="mt-2 font-semibold text-ink">Meaning is matched</h3>
+      <p class="mt-2 leading-relaxed text-haze">pgvector compares them with {{ total|floatformat:"0g" }} image vectors and returns the closest in milliseconds.</p>
+    </li>
+    <li>
+      <span class="font-display text-sm text-vein">3</span>
+      <h3 class="mt-2 font-semibold text-ink">Or a new one is made</h3>
+      <p class="mt-2 leading-relaxed text-haze">FLUX.1 generates it on free GPUs, and it joins the search index a minute later.</p>
+    </li>
+  </ol>
+</section>
+
+<div class="mb-6 flex items-end justify-between gap-4">
+  <h2 class="font-display text-2xl font-medium sm:text-3xl">Explore the collection</h2>
+</div>
+{% include "gallery/_grid.html" %}
+
+{% else %}
+<section class="mb-10">
+  <form action="/" method="get" role="search" class="search-shell max-w-3xl">
+    <input type="search" name="q" value="{{ q }}" maxlength="1000" autocomplete="off"
+           aria-label="Describe the image you want" class="field">
+    <button class="btn-primary shrink-0">Search</button>
+  </form>
 </section>
 
 {% if error %}
-  {% include "_notice.html" with message=error tone="warn" %}
-{% elif q and not images %}
-  <p id="grid-empty" class="text-neutral-400">No images found for “{{ q }}”.
-    <a class="text-violet-400 underline" href="/generate/?prompt={{ q|urlencode }}">Generate it instead →</a></p>
+  <div class="max-w-3xl">{% include "_notice.html" with message=error tone="warn" %}</div>
+{% elif not images %}
+  <div id="grid-empty" class="panel max-w-3xl p-8">
+    <h1 class="font-display text-xl font-medium">Nothing close to “{{ q }}” yet</h1>
+    <p class="mt-2 text-haze">Try fewer or different words, or create the image yourself.</p>
+    <a class="btn-primary mt-6" href="/generate/?prompt={{ q|urlencode }}">Generate this prompt</a>
+  </div>
 {% else %}
-  {% if q %}<p class="mb-4 text-sm text-neutral-500">Closest matches for “{{ q }}” ·
-    <a class="text-violet-400 hover:underline" href="/generate/?prompt={{ q|urlencode }}">generate this prompt</a></p>{% endif %}
+  <div class="mb-6 flex flex-wrap items-end justify-between gap-4">
+    <h1 class="font-display text-2xl font-medium sm:text-3xl">Closest to “{{ q }}”</h1>
+    <a class="btn-ghost" href="/generate/?prompt={{ q|urlencode }}">Generate this prompt</a>
+  </div>
   {% include "gallery/_grid.html" %}
+{% endif %}
 {% endif %}
 {% endblock %}

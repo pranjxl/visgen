@@ -18,7 +18,7 @@ class Phase0Tests(TestCase):
 
     def test_home_empty_db(self):
         r = self.client.get("/")
-        self.assertContains(r, "Search AI images")
+        self.assertContains(r, "Describe it.")
 
 
 class FrontendTests(TestCase):
@@ -51,14 +51,14 @@ class FrontendTests(TestCase):
         self.assertContains(r, 'hx-get="/partials/results?q=cute+cat&amp;page=2"')  # page size 2, 3 images
 
         r = self.client.get("/partials/results", {"q": "cute cat", "page": 2})
-        self.assertEqual(r.content.decode().count('class="card'), 1)
+        self.assertEqual(r.content.decode().count('class="card group'), 1)
         self.assertContains(r, 'hx-swap-oob="true"')
-        self.assertContains(r, "That's everything.")
+        self.assertContains(r, "reached the end.")
 
     def test_search_no_results_offers_generate(self):
         GeneratedImage.objects.all().delete()
         r = self.client.get("/", {"q": "nothing"})
-        self.assertContains(r, "Generate it instead")
+        self.assertContains(r, "Generate this prompt")
 
     def test_detail_page(self):
         img_id = self.ids["a bowl of ramen"]

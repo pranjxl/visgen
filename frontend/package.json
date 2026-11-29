@@ -3,9 +3,16 @@
   "private": true,
   "scripts": {
     "build": "tailwindcss -c tailwind.config.js -i input.css -o ../static/css/app.css --minify",
-    "watch": "tailwindcss -c tailwind.config.js -i input.css -o ../static/css/app.css --watch"
+    "watch": "tailwindcss -c tailwind.config.js -i input.css -o ../static/css/app.css --watch",
+    "fonts": "cp node_modules/@fontsource-variable/unbounded/files/unbounded-latin-wght-normal.woff2 ../static/fonts/unbounded.woff2 && cp node_modules/@fontsource-variable/instrument-sans/files/instrument-sans-latin-wght-normal.woff2 ../static/fonts/instrument-sans.woff2"
   },
   "devDependencies": {
-    "tailwindcss": "^3.4.17"
+    "tailwindcss": "^3.4.17",
+    "@fontsource-variable/unbounded": "^5.2.0",
+    "@fontsource-variable/instrument-sans": "^5.2.0"
+  },
+  "dependencies": {
+    "@fontsource-variable/instrument-sans": "^5.3.0",
+    "@fontsource-variable/unbounded": "^5.3.0"
   }
 }

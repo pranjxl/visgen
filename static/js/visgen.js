@@ -18,7 +18,7 @@
     grid._cards = [];
     for (let i = 0; i < n; i++) {
       const col = document.createElement("div");
-      col.className = "flex flex-col gap-3 min-w-0";
+      col.className = "flex flex-col gap-4 min-w-0";
       grid.appendChild(col);
       grid._cols.push(col);
       grid._heights.push(0);
@@ -112,8 +112,8 @@
       el = document.createElement("div");
       el.id = "toast";
       el.setAttribute("role", "status");
-      el.className = "fixed bottom-4 left-1/2 z-50 -translate-x-1/2 rounded-lg border border-amber-500/40 " +
-        "bg-neutral-900 px-4 py-3 text-sm text-amber-200 shadow-lg";
+      el.className = "shine-soft fixed bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-2xl px-5 py-3 " +
+        "text-sm text-amber-100 shadow-2xl backdrop-blur-md";
       document.body.appendChild(el);
     }
     el.textContent = text;

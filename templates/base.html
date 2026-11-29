@@ -3,27 +3,66 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block title %}visgen · search AI images by meaning{% endblock %}</title>
-  <meta name="description" content="Search 40,000 AI-generated images by meaning with CLIP, and generate new ones for free.">
+  <title>{% block title %}visgen: search AI images by meaning{% endblock %}</title>
+  <meta name="description" content="Search 40,000 AI-generated images by what they show, using CLIP and pgvector, and generate new ones with FLUX.1.">
+  <meta name="theme-color" content="#06040B">
+  <link rel="preload" href="{% static 'fonts/unbounded.woff2' %}" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="{% static 'fonts/instrument-sans.woff2' %}" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="{% static 'css/app.css' %}">
   <script src="{% static 'vendor/htmx-2.0.4.min.js' %}" defer></script>
   <script src="{% static 'js/visgen.js' %}" defer></script>
 </head>
-<body class="bg-neutral-950 text-neutral-100 min-h-screen flex flex-col"
-      hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
+<body class="min-h-screen flex flex-col {% block body_class %}calm{% endblock %}" hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
+  {% include "_atmosphere.html" %}
+  <a href="#main" class="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 btn-ghost">Skip to content</a>
+
   {% with path=request.path %}
-  <nav class="sticky top-0 z-20 flex items-center gap-1 sm:gap-2 px-4 sm:px-6 py-3 border-b border-neutral-800 bg-neutral-950/90 backdrop-blur">
-    <a href="/" class="font-semibold text-lg tracking-tight mr-3">vis<span class="text-violet-400">gen</span></a>
-    <a href="/" class="px-3 py-1.5 rounded-md text-sm {% if path == '/' or path|slice:':7' == '/image/' %}bg-neutral-800 text-white{% else %}text-neutral-400 hover:text-white{% endif %}">Search</a>
-    <a href="/generate/" class="px-3 py-1.5 rounded-md text-sm {% if path == '/generate/' %}bg-neutral-800 text-white{% else %}text-neutral-400 hover:text-white{% endif %}">Generate</a>
-    <a href="/likes/" class="px-3 py-1.5 rounded-md text-sm {% if path == '/likes/' %}bg-neutral-800 text-white{% else %}text-neutral-400 hover:text-white{% endif %}">Likes</a>
-    <a href="/history/" class="px-3 py-1.5 rounded-md text-sm {% if path == '/history/' %}bg-neutral-800 text-white{% else %}text-neutral-400 hover:text-white{% endif %}">History</a>
-  </nav>
+  <header class="sticky top-0 z-30 border-b border-white/[.06] bg-void/60 backdrop-blur-xl">
+    <nav class="mx-auto flex max-w-page items-center gap-1 px-4 py-3 sm:gap-2 sm:px-8" aria-label="Main">
+      <a href="/" class="mr-1 flex items-center gap-2.5 sm:mr-6" aria-label="visgen home">
+        <span class="relative h-6 w-6 rounded-full" style="background:radial-gradient(circle at 32% 30%,#fff 0,#C4B5FD 18%,#8B5CF6 52%,#1e1240 78%);box-shadow:0 0 18px rgba(139,92,246,.7),inset 0 0 0 1px rgba(34,211,238,.4)"></span>
+        <span class="hidden font-display text-lg font-semibold tracking-tight sm:inline">visgen</span>
+      </a>
+      <a href="/" class="rounded-lg px-2.5 py-1.5 text-sm transition sm:px-3 {% if path == '/' or path|slice:':7' == '/image/' %}shine-soft text-white{% else %}text-haze hover:text-white{% endif %}">Search</a>
+      <a href="/generate/" class="rounded-lg px-2.5 py-1.5 text-sm transition sm:px-3 {% if path == '/generate/' %}shine-soft text-white{% else %}text-haze hover:text-white{% endif %}">Generate</a>
+      <a href="/likes/" class="rounded-lg px-2.5 py-1.5 text-sm transition sm:px-3 {% if path == '/likes/' %}shine-soft text-white{% else %}text-haze hover:text-white{% endif %}">Likes</a>
+      <a href="/history/" class="rounded-lg px-2.5 py-1.5 text-sm transition sm:px-3 {% if path == '/history/' %}shine-soft text-white{% else %}text-haze hover:text-white{% endif %}">History</a>
+    </nav>
+  </header>
   {% endwith %}
-  <main class="flex-1 px-4 sm:px-6 py-6 sm:py-8 w-full max-w-[1800px] mx-auto">{% block content %}{% endblock %}</main>
-  <footer class="px-6 py-6 text-sm text-neutral-500 border-t border-neutral-900 flex flex-wrap gap-x-4 gap-y-1 justify-between">
-    <span>Made by Pranjal Singh</span>
-    <span>Search: CLIP + pgvector · Images: DiffusionDB (CC0) and FLUX.1 schnell</span>
+
+  <main id="main" class="mx-auto w-full max-w-page flex-1 px-4 pb-24 pt-10 sm:px-8 sm:pt-14">{% block content %}{% endblock %}</main>
+
+  <footer class="relative border-t border-white/[.06] bg-void/70 backdrop-blur-xl">
+    <div class="mx-auto grid max-w-page gap-12 px-4 py-14 sm:px-8 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_auto]">
+      <div class="max-w-xl">
+        <a href="/" class="font-display text-xl font-semibold tracking-tight">visgen</a>
+        <p class="mt-4 leading-relaxed text-haze">
+          A semantic search engine and generator for AI images. Every image is embedded with OpenAI's CLIP,
+          so a search matches what a picture shows rather than the words in its prompt. 40,000 Stable Diffusion
+          images from DiffusionDB are indexed in Postgres with pgvector, and images generated here join the index
+          automatically.
+        </p>
+        <p class="mt-6 text-sm text-ink">Made by Pranjal Singh</p>
+      </div>
+      <div>
+        <h2 class="font-display text-sm font-medium text-ink">Built with</h2>
+        <ul class="mt-4 flex flex-wrap gap-2">
+          <li class="tech">Django</li><li class="tech">HTMX</li><li class="tech">Tailwind CSS</li>
+          <li class="tech">CLIP ViT-B/32</li><li class="tech">ONNX Runtime</li><li class="tech">PostgreSQL + pgvector</li>
+          <li class="tech">Neon</li><li class="tech">FLUX.1 schnell</li><li class="tech">Cloudflare Workers AI</li>
+          <li class="tech">Hugging Face</li><li class="tech">Render</li><li class="tech">GitHub Actions</li>
+        </ul>
+      </div>
+      <div>
+        <h2 class="font-display text-sm font-medium text-ink">Project</h2>
+        <ul class="mt-4 space-y-2.5 text-sm text-haze">
+          <li><a class="hover:text-white" href="https://github.com/pranjxl/visgen">Source code on GitHub</a></li>
+          <li><a class="hover:text-white" href="https://huggingface.co/datasets/poloclub/diffusiondb">DiffusionDB dataset (CC0)</a></li>
+          <li><a class="hover:text-white" href="/generate/">Generate an image</a></li>
+        </ul>
+      </div>
+    </div>
   </footer>
 </body>
 </html>

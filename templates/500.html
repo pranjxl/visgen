@@ -6,12 +6,13 @@
   <title>Something went wrong · visgen</title>
   <link rel="stylesheet" href="{% static 'css/app.css' %}">
 </head>
-<body class="bg-neutral-950 text-neutral-100 min-h-screen flex items-center justify-center">
-  <div class="max-w-xl px-6 text-center">
-    <p class="text-5xl font-bold text-violet-400">500</p>
-    <h1 class="mt-3 text-2xl font-semibold">Something went wrong on our side</h1>
-    <p class="mt-2 text-neutral-400">The free server may be waking up. Please try again in a few seconds.</p>
-    <a href="/" class="mt-6 inline-block rounded-lg bg-violet-500 px-4 py-2 text-white hover:bg-violet-400">Back to search</a>
+<body class="flex min-h-screen items-center justify-center px-6">
+  <div class="atmosphere" aria-hidden="true"></div>
+  <div class="panel max-w-xl p-10 text-center">
+    <p class="headline text-7xl" data-text="500">500</p>
+    <h1 class="mt-4 text-2xl font-semibold">Something went wrong on our side</h1>
+    <p class="mt-3 text-haze">The free server may be waking up. Please try again in a few seconds.</p>
+    <a href="/" class="btn-primary mt-8">Back to search</a>
   </div>
 </body>
 </html>

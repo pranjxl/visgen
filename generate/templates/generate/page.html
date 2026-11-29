@@ -1,29 +1,48 @@
 {% extends "base.html" %}
 {% block title %}Generate · visgen{% endblock %}
+{% block body_class %}lush{% endblock %}
 {% block content %}
-<div class="mx-auto max-w-3xl">
-  <h1 class="text-3xl font-bold tracking-tight">Generate an image</h1>
-  <p class="mt-2 text-sm text-neutral-400">FLUX.1 schnell on free GPUs. If one service is busy, the next one takes over, so it can take from a few seconds to a couple of minutes.</p>
+<div class="grid gap-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:gap-14">
+  <section>
+    <h1 class="headline text-[clamp(2.25rem,5vw,3.75rem)] leading-[1.02]" data-text="Make something new.">Make something new.</h1>
+    <p class="mt-5 max-w-lg leading-relaxed text-haze">
+      FLUX.1 schnell on free GPUs. If one service is busy the next takes over, so an image can take from a few
+      seconds to a couple of minutes.
+    </p>
+    <form id="gen-form" hx-post="/generate/" hx-target="#result" hx-indicator="#gen-wait" hx-disabled-elt="#gen-submit, #surprise"
+          class="panel mt-8 p-4 sm:p-5">
+      <label for="gen-prompt" class="sr-only">Prompt</label>
+      <textarea id="gen-prompt" name="prompt" required maxlength="1000" rows="4"
+                placeholder="a lighthouse on a cliff at sunset, oil painting"
+                class="field resize-y rounded-2xl bg-white/[.03] ring-1 ring-white/[.06] focus:ring-lilac/50">{{ prompt }}</textarea>
+      <div class="mt-4 flex flex-wrap items-center gap-3">
+        <button id="gen-submit" class="btn-primary">Generate</button>
+        <button id="surprise" type="button" class="btn-ghost">Surprise me</button>
+        <span class="text-xs text-haze">Ctrl + Enter also works</span>
+      </div>
+    </form>
+    <ul class="mt-8 space-y-2 text-sm leading-relaxed text-haze">
+      <li>Name a subject, a setting and a style, like “a red fox in snow, watercolor”.</li>
+      <li>New images appear in search and in “Similar images” a few minutes later.</li>
+    </ul>
+  </section>
 
-  <form id="gen-form" hx-post="/generate/" hx-target="#result" hx-indicator="#gen-wait" hx-disabled-elt="#gen-submit, #surprise"
-        class="mt-6 space-y-3">
-    <textarea id="gen-prompt" name="prompt" required maxlength="1000" rows="3"
-              placeholder="a lighthouse on a cliff at sunset, oil painting"
-              class="w-full rounded-xl bg-neutral-900 border border-neutral-700 px-4 py-3 focus:outline-none focus:border-violet-500">{{ prompt }}</textarea>
-    <div class="flex flex-wrap items-center gap-2">
-      <button id="gen-submit" class="rounded-xl bg-violet-500 hover:bg-violet-400 disabled:opacity-50 px-5 py-2.5 font-medium text-white">Generate</button>
-      <button id="surprise" type="button" class="rounded-xl border border-neutral-700 hover:border-neutral-500 disabled:opacity-50 px-4 py-2.5 text-sm">Surprise me</button>
-      <span class="text-xs text-neutral-500">Ctrl + Enter to generate</span>
+  <section aria-live="polite">
+    <div id="gen-wait" class="htmx-indicator panel mb-6 p-6">
+      <div class="flex items-center gap-3">
+        <span class="h-5 w-5 animate-spin rounded-full border-2 border-vein border-t-transparent"></span>
+        <span>Generating <span id="gen-elapsed" class="tabular-nums text-haze">0s</span></span>
+      </div>
     </div>
-  </form>
-
-  <div id="gen-wait" class="htmx-indicator mt-6 rounded-xl border border-neutral-800 bg-neutral-900 p-6">
-    <div class="flex items-center gap-3">
-      <span class="h-4 w-4 animate-spin rounded-full border-2 border-violet-400 border-t-transparent"></span>
-      <span>Generating… <span id="gen-elapsed" class="tabular-nums text-neutral-400">0s</span></span>
+    <div id="result">
+      {% include "generate/_result.html" %}
+      {% if not outcome and not notice %}
+      <div class="panel flex aspect-square max-h-[36rem] w-full flex-col items-center justify-center gap-3 p-8 text-center">
+        <span class="h-16 w-16 rounded-full" style="background:radial-gradient(circle at 32% 30%,rgba(255,255,255,.7) 0,rgba(196,181,253,.5) 14%,rgba(139,92,246,.25) 48%,rgba(34,211,238,.15) 70%,transparent 72%);box-shadow:inset 0 0 18px rgba(34,211,238,.25)"></span>
+        <p class="text-haze">Your image will appear here.</p>
+      </div>
+      {% endif %}
     </div>
-  </div>
-
-  <div id="result" class="mt-8">{% include "generate/_result.html" %}</div>
+  </section>
 </div>
 {% endblock %}

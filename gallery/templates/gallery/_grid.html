@@ -1,4 +1,4 @@
 {# Masonry grid. Cards land in #grid-inbox first; visgen.js moves them into columns. #}
-<div id="grid" class="masonry grid gap-3" data-inbox="grid-inbox"></div>
+<div id="grid" class="masonry grid gap-4" data-inbox="grid-inbox"></div>
 <div id="grid-inbox" hidden>{% for img in images %}{% include "gallery/_card.html" %}{% endfor %}</div>
 {% include "gallery/_sentinel.html" %}

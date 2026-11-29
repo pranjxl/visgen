@@ -1,41 +1,45 @@
 {% extends "base.html" %}
 {% block title %}{{ img.prompt|truncatechars:60 }} · visgen{% endblock %}
 {% block content %}
-<a href="javascript:history.back()" class="text-sm text-neutral-400 hover:text-white">← Back</a>
-<div class="mt-4 grid gap-8 lg:grid-cols-[minmax(0,3fr)_minmax(320px,2fr)]">
-  <div class="flex justify-center rounded-xl bg-neutral-900 p-2">
+<a href="javascript:history.back()" class="text-sm text-haze hover:text-white">Back to results</a>
+<div class="mt-6 grid gap-8 lg:grid-cols-[minmax(0,3fr)_minmax(340px,2fr)] lg:gap-12">
+  <div class="panel flex items-center justify-center p-3 sm:p-5">
     <img src="{{ img.url }}" alt="{{ img.prompt|truncatechars:120 }}"
          style="aspect-ratio: {{ img.width }} / {{ img.height }}"
-         class="max-h-[80vh] w-auto max-w-full rounded-lg object-contain">
+         class="max-h-[78vh] w-auto max-w-full rounded-2xl object-contain">
   </div>
-  <aside class="space-y-6">
+  <aside class="flex flex-col gap-8">
     <div>
-      <h1 class="text-xs font-semibold uppercase tracking-wider text-neutral-500">Prompt</h1>
-      <p id="prompt-text" class="mt-2 whitespace-pre-wrap break-words rounded-lg bg-neutral-900 p-4 text-neutral-100 leading-relaxed">{{ img.prompt }}</p>
+      <h1 class="font-display text-lg font-medium">Prompt</h1>
+      <p id="prompt-text" class="panel mt-3 whitespace-pre-wrap break-words p-5 leading-relaxed text-ink">{{ img.prompt }}</p>
     </div>
-    <div class="flex flex-wrap gap-2">
-      <button data-copy="#prompt-text" class="rounded-lg bg-violet-500 hover:bg-violet-400 px-4 py-2 text-sm font-medium text-white">Copy prompt</button>
-      <a href="/generate/?prompt={{ img.prompt|urlencode }}" class="rounded-lg border border-neutral-700 hover:border-neutral-500 px-4 py-2 text-sm">Generate with this prompt</a>
-      {% include "gallery/_like_button.html" with img_id=img.id %}
-      <a href="{{ img.url }}" download class="rounded-lg border border-neutral-700 hover:border-neutral-500 px-4 py-2 text-sm">Download</a>
+    <div class="flex flex-col gap-3">
+      <div class="flex flex-wrap gap-2.5">
+        <button data-copy="#prompt-text" class="btn-primary">Copy prompt</button>
+        <a href="/generate/?prompt={{ img.prompt|urlencode }}" class="btn-ghost">Generate with this prompt</a>
+      </div>
+      <div class="flex flex-wrap gap-2.5">
+        {% include "gallery/_like_button.html" with img_id=img.id %}
+        <a href="{{ img.url }}" download class="btn-ghost">Download</a>
+      </div>
     </div>
-    <dl class="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-sm">
-      <dt class="text-neutral-500">Source</dt>
+    <dl class="grid grid-cols-[auto_1fr] gap-x-8 gap-y-3 border-t border-white/[.06] pt-6 text-sm">
+      <dt class="text-haze">Source</dt>
       <dd>{% if img.source == "dataset" %}DiffusionDB (CC0){% else %}Generated on visgen{% endif %}</dd>
-      <dt class="text-neutral-500">Model</dt><dd class="break-all">{{ img.model_name|default:"—" }}</dd>
-      {% if img.provider and img.source != "dataset" %}<dt class="text-neutral-500">Provider</dt><dd>{{ img.provider }}</dd>{% endif %}
-      <dt class="text-neutral-500">Seed</dt><dd>{{ img.seed|default:"—" }}</dd>
-      <dt class="text-neutral-500">Size</dt><dd>{{ img.width }} × {{ img.height }}</dd>
+      <dt class="text-haze">Model</dt><dd class="break-all">{{ img.model_name|default:"Unknown" }}</dd>
+      {% if img.provider and img.source != "dataset" %}<dt class="text-haze">Provider</dt><dd>{{ img.provider }}</dd>{% endif %}
+      <dt class="text-haze">Seed</dt><dd>{{ img.seed|default:"Not recorded" }}</dd>
+      <dt class="text-haze">Size</dt><dd>{{ img.width }} × {{ img.height }}</dd>
     </dl>
   </aside>
 </div>
 
-<section class="mt-12">
-  <h2 class="mb-4 text-lg font-semibold">Similar images</h2>
+<section class="mt-20" aria-labelledby="similar">
+  <h2 id="similar" class="mb-6 font-display text-2xl font-medium">Similar images</h2>
   {% if images %}
     {% include "gallery/_grid.html" %}
   {% else %}
-    <p class="text-sm text-neutral-500">Similar images appear once this image is in the search index.</p>
+    <p class="text-haze">Similar images appear once this image has joined the search index, usually within a few minutes.</p>
   {% endif %}
 </section>
 {% endblock %}

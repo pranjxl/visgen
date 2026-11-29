@@ -11,6 +11,7 @@ import argparse
 import shutil
 import subprocess
 import tempfile
+import time
 from pathlib import Path
 
 
@@ -24,11 +25,17 @@ def record(url: str, out: Path, query: str, generate: bool, width: int, fps: int
     from playwright.sync_api import sync_playwright
 
     tmp = Path(tempfile.mkdtemp())
+    cut = None
     with sync_playwright() as p:
         browser = p.chromium.launch()
-        ctx = browser.new_context(viewport={"width": 1280, "height": 800},
-                                  record_video_dir=str(tmp), record_video_size={"width": 1280, "height": 800})
+        ctx = browser.new_context(
+            viewport={"width": 1280, "height": 800},
+            record_video_dir=str(tmp),
+            record_video_size={"width": 1280, "height": 800},
+        )
         page = ctx.new_page()
+        t0 = time.monotonic()
+
         page.goto(url, wait_until="networkidle")
         page.wait_for_timeout(1200)
 
@@ -55,8 +62,12 @@ def record(url: str, out: Path, query: str, generate: bool, width: int, fps: int
             page.wait_for_timeout(600)
             type_slowly(page, "#gen-prompt", "a lighthouse on a cliff at sunset, oil painting", delay=40)
             page.click("#gen-submit")
+            cut_start = time.monotonic() - t0 + 1.2   # keep ~1.2s of the loading state
             try:
                 page.wait_for_selector("#result figure", timeout=60000)
+                cut_end = time.monotonic() - t0 - 0.2
+                if cut_end - cut_start > 1.0:
+                    cut = (cut_start, cut_end)
             except Exception:
                 print("Generation took over 60 s; the GIF ends on the waiting screen.")
             page.wait_for_timeout(2500)
@@ -65,21 +76,35 @@ def record(url: str, out: Path, query: str, generate: bool, width: int, fps: int
         ctx.close()
         browser.close()
 
-    to_gif(Path(video), out, width, fps)
+    to_gif(Path(video), out, width, fps, cut=cut)
     shutil.rmtree(tmp, ignore_errors=True)
 
 
-def to_gif(video: Path, out: Path, width: int, fps: int):
+def to_gif(video: Path, out: Path, width: int, fps: int, cut=None):
     import imageio_ffmpeg
 
     ffmpeg = imageio_ffmpeg.get_ffmpeg_exe()
     out.parent.mkdir(parents=True, exist_ok=True)
     palette = out.with_suffix(".palette.png")
     scale = f"fps={fps},scale={width}:-1:flags=lanczos"
-    subprocess.run([ffmpeg, "-y", "-loglevel", "error", "-i", str(video), "-vf", f"{scale},palettegen=stats_mode=diff",
-                    str(palette)], check=True)
-    subprocess.run([ffmpeg, "-y", "-loglevel", "error", "-i", str(video), "-i", str(palette), "-lavfi",
-                    f"{scale}[x];[x][1:v]paletteuse=dither=bayer:bayer_scale=5", str(out)], check=True)
+
+    if cut:
+        s, e = cut
+        trim = f"[0:v]split[v1][v2];[v1]trim=0:{s:.2f},setpts=PTS-STARTPTS[a];[v2]trim={e:.2f},setpts=PTS-STARTPTS[b];[a][b]concat=n=2:v=1:a=0,{scale}"
+        print(f"Trimming {e - s:.1f}s of generation wait time...")
+    else:
+        trim = f"[0:v]{scale}"
+
+    subprocess.run(
+        [ffmpeg, "-y", "-loglevel", "error", "-i", str(video), "-filter_complex",
+         f"{trim},palettegen=stats_mode=diff", str(palette)],
+        check=True,
+    )
+    subprocess.run(
+        [ffmpeg, "-y", "-loglevel", "error", "-i", str(video), "-i", str(palette), "-filter_complex",
+         f"{trim}[x];[x][1:v]paletteuse=dither=bayer:bayer_scale=5", str(out)],
+        check=True,
+    )
     palette.unlink(missing_ok=True)
     print(f"Saved {out} ({out.stat().st_size / 2**20:.1f} MB)")
     if out.stat().st_size > 10 * 2**20:

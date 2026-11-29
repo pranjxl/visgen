@@ -1,3 +1,3 @@
-<div role="status" class="rounded-xl border p-4 text-sm {% if tone == 'warn' %}border-amber-500/40 bg-amber-500/10 text-amber-200{% else %}border-neutral-700 bg-neutral-900 text-neutral-200{% endif %}">
+<div role="status" class="shine-soft rounded-2xl px-5 py-4 text-sm leading-relaxed {% if tone == 'warn' %}text-amber-100{% else %}text-ink{% endif %}" style="--fill: {% if tone == 'warn' %}rgba(48,30,8,.7){% else %}rgba(14,10,24,.8){% endif %}">
   {{ message }}
 </div>
