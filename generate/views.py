@@ -1,4 +1,5 @@
 import json
+import logging
 
 from django.conf import settings
 from django.http import JsonResponse
@@ -7,9 +8,13 @@ from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_GET, require_POST
 
 from gallery import session
+from gallery.ratelimit import check as rate_check, limited_response, rate_limit
 from gallery.models import GeneratedImage
 
+from .safety import BLOCKED_MESSAGE, check_prompt
 from .service import fallback_samples, generate_image
+
+log = logging.getLogger(__name__)
 
 
 def _image_json(img):
@@ -43,6 +48,13 @@ def api_generate(request):
         return JsonResponse({"error": "prompt is required"}, status=400)
     if len(prompt) > settings.MAX_PROMPT_LENGTH:
         return JsonResponse({"error": f"prompt longer than {settings.MAX_PROMPT_LENGTH} characters"}, status=400)
+    retry_after = rate_check(request, "generate")
+    if retry_after is not None:
+        return limited_response(request, retry_after, "json")
+    allowed, reason = check_prompt(prompt)
+    if not allowed:
+        log.info("blocked prompt (%s)", reason)
+        return JsonResponse({"error": BLOCKED_MESSAGE}, status=422)
 
     outcome = generate_image(prompt)
     if outcome.ok:
@@ -64,6 +76,15 @@ def generate_page(request):
         prompt = request.POST.get("prompt", "").strip()[: settings.MAX_PROMPT_LENGTH]
         context["prompt"] = prompt
         if prompt:
+            retry_after = rate_check(request, "generate")
+            if retry_after is not None:
+                return limited_response(request, retry_after)
+            allowed, reason = check_prompt(prompt)
+            if not allowed:
+                log.info("blocked prompt (%s)", reason)
+                context["notice"] = BLOCKED_MESSAGE
+                return render(request, "generate/_result.html" if request.headers.get("HX-Request")
+                              else "generate/page.html", context)
             outcome = generate_image(prompt)
             context["outcome"] = outcome
             if outcome.ok:
@@ -74,6 +95,7 @@ def generate_page(request):
     return render(request, template, context)
 
 
+@rate_limit("api", kind="json")
 @require_GET
 def random_prompt(request):
     """'Surprise me': a random prompt from the dataset."""

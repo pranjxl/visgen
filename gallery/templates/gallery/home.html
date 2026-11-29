@@ -26,7 +26,9 @@
   {% endif %}
 </section>
 
-{% if q and not images %}
+{% if error %}
+  {% include "_notice.html" with message=error tone="warn" %}
+{% elif q and not images %}
   <p id="grid-empty" class="text-neutral-400">No images found for “{{ q }}”.
     <a class="text-violet-400 underline" href="/generate/?prompt={{ q|urlencode }}">Generate it instead →</a></p>
 {% else %}

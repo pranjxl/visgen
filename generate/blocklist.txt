@@ -1,0 +1,68 @@
+# Prompt safety filter for the Generate button.
+# One term per line (lowercase). Lines starting with # are comments. Multi-word phrases are allowed.
+# A prompt is blocked if it contains any term from [sexual].
+# It is also blocked if it combines any [minor] term with any [body] term.
+# Edit freely; changes apply on the next deploy.
+
+[sexual]
+nsfw
+nude
+nudes
+nudity
+naked
+porn
+porno
+pornographic
+pornography
+hentai
+explicit sex
+sex scene
+sexual
+sexy
+erotic
+erotica
+topless
+bottomless
+lingerie
+genitals
+genitalia
+nipple
+nipples
+orgasm
+fetish
+bdsm
+xxx
+onlyfans
+undressed
+stripper
+striptease
+
+[minor]
+child
+children
+kid
+kids
+toddler
+baby
+infant
+minor
+underage
+schoolgirl
+schoolboy
+little girl
+little boy
+young girl
+young boy
+teen
+teenage
+teenager
+
+[body]
+bikini
+swimsuit
+underwear
+cleavage
+seductive
+provocative
+sensual
+revealing

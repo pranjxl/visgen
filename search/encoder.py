@@ -36,6 +36,17 @@ class TextEncoder:
         return (vec / norm if norm > 1e-12 else vec).astype(np.float32)
 
 
+class EncoderUnavailable(RuntimeError):
+    """The text encoder files are missing or could not be loaded."""
+
+
 @lru_cache(maxsize=1)
 def get_encoder() -> TextEncoder:
-    return TextEncoder(Path(settings.VISGEN_INDEX_DIR) / "text_encoder")
+    enc_dir = Path(settings.VISGEN_INDEX_DIR) / "text_encoder"
+    missing = [f for f in ("text_encoder.onnx", "tokenizer.json") if not (enc_dir / f).exists()]
+    if missing:
+        raise EncoderUnavailable(f"missing {', '.join(missing)} in {enc_dir} (run fetch_encoder)")
+    try:
+        return TextEncoder(enc_dir)
+    except Exception as exc:  # onnxruntime / tokenizers raise assorted exception types
+        raise EncoderUnavailable(f"could not load the text encoder: {exc}") from exc

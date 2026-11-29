@@ -11,6 +11,7 @@ https://docs.djangoproject.com/en/5.2/ref/settings/
 """
 
 import os
+import sys
 from pathlib import Path
 
 import dj_database_url
@@ -223,3 +224,17 @@ LOGGING = {
 
 # Phase 6: where the build downloads the text encoder from (public Hugging Face folder)
 TEXT_ENCODER_URL = os.environ.get("TEXT_ENCODER_URL", "").rstrip("/")
+
+# ---------------------------------------------------------------------------
+# Phase 7: rate limits. (limit, window seconds, "ip" or "global")
+# One gunicorn process, so the default in-memory cache is shared by every request.
+# ---------------------------------------------------------------------------
+CACHES = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache", "LOCATION": "visgen"}}
+RATE_LIMITS = {
+    "generate": [(5, 600, "ip"), (25, 86400, "ip"), (60, 3600, "global")],
+    "search": [(30, 60, "ip")],       # each new query runs the text encoder
+    "browse": [(120, 60, "ip")],      # image pages, similar, infinite scroll
+    "api": [(60, 60, "ip")],
+}
+if len(sys.argv) > 1 and sys.argv[1] == "test":
+    RATE_LIMITS = {}  # tests that check limits set their own; others must not trip over shared counters

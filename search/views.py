@@ -1,10 +1,16 @@
+import logging
+
 from django.conf import settings
+from django.db import DatabaseError
 from django.http import Http404, JsonResponse
 from django.views.decorators.http import require_GET
 
 from gallery.models import GeneratedImage
+from gallery.ratelimit import rate_limit
 
 from . import services
+
+log = logging.getLogger(__name__)
 
 
 def _page(request):
@@ -29,10 +35,15 @@ def image_json(img, score=None):
     return data
 
 
+@rate_limit("api", kind="json")
 @require_GET
 def api_search(request):
     q = request.GET.get("q", "")[: settings.MAX_PROMPT_LENGTH]
-    page, results, has_more = services.search(q, _page(request))
+    try:
+        page, results, has_more = services.search(q, _page(request))
+    except (DatabaseError, OSError, RuntimeError):
+        log.exception("api search failed")
+        return JsonResponse({"error": "Search is briefly unavailable. Please try again."}, status=503)
     return JsonResponse({
         "query": q,
         "page": page,
@@ -41,6 +52,7 @@ def api_search(request):
     })
 
 
+@rate_limit("api", kind="json")
 @require_GET
 def api_image(request, image_id):
     try:
@@ -52,6 +64,7 @@ def api_image(request, image_id):
     return JsonResponse(data)
 
 
+@rate_limit("api", kind="json")
 @require_GET
 def api_similar(request, image_id):
     if not GeneratedImage.objects.filter(pk=image_id).exists():

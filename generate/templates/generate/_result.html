@@ -1,3 +1,6 @@
+{% if notice %}
+  {% include "_notice.html" with message=notice tone="warn" %}
+{% endif %}
 {% if outcome.ok %}
   {% with img=outcome.image %}
   <figure class="overflow-hidden rounded-xl border border-neutral-800 bg-neutral-900">

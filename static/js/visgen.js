@@ -105,13 +105,55 @@
     }
   });
 
+  // ---------- HTMX failures: show a small notice instead of failing silently ----------
+  function toast(text) {
+    let el = document.getElementById("toast");
+    if (!el) {
+      el = document.createElement("div");
+      el.id = "toast";
+      el.setAttribute("role", "status");
+      el.className = "fixed bottom-4 left-1/2 z-50 -translate-x-1/2 rounded-lg border border-amber-500/40 " +
+        "bg-neutral-900 px-4 py-3 text-sm text-amber-200 shadow-lg";
+      document.body.appendChild(el);
+    }
+    el.textContent = text;
+    el.hidden = false;
+    clearTimeout(el._t);
+    el._t = setTimeout(function () { el.hidden = true; }, 6000);
+  }
+
+  // Show 429/422/503 bodies (our own friendly messages) in place, like normal results.
+  document.addEventListener("htmx:beforeSwap", function (e) {
+    const s = e.detail.xhr.status;
+    if (s === 429 || s === 422 || s === 503) {
+      if (e.detail.target && e.detail.target.id === "grid-inbox") {
+        // Infinite scroll: the inbox is hidden, so a notice there would be invisible.
+        e.detail.shouldSwap = false;
+        toast(s === 429 ? "Loading too fast. Scroll again in a minute." : "Couldn't load more images right now.");
+        return;
+      }
+      e.detail.shouldSwap = true;
+      e.detail.isError = false;
+    }
+  });
+  document.addEventListener("htmx:responseError", function (e) {
+    if (e.detail.xhr.status >= 500) toast("The server hit a problem. Please try again in a few seconds.");
+  });
+  document.addEventListener("htmx:sendError", function () {
+    toast("Can't reach the server. Check your connection and try again.");
+  });
+  document.addEventListener("htmx:timeout", function () {
+    toast("That took too long. Please try again.");
+  });
+
   // "Surprise me" fills the prompt box with a random dataset prompt.
   document.addEventListener("click", function (e) {
     if (!e.target.closest("#surprise")) return;
     fetch("/api/random-prompt").then(function (r) { return r.json(); }).then(function (d) {
+      if (!d.prompt) { toast(d.error || "Couldn't fetch a prompt. Try again."); return; }
       const box = document.getElementById("gen-prompt");
       box.value = d.prompt;
       box.focus();
-    });
+    }).catch(function () { toast("Couldn't fetch a prompt. Try again."); });
   });
 })();
