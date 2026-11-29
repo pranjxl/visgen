@@ -151,3 +151,16 @@ class ErrorPageTests(TestCase):
         html = render_to_string("500.html")
         self.assertIn("Something went wrong", html)
         self.assertIn("/static/css/app.css", html)
+
+
+class FaviconTests(TestCase):
+    def test_pages_link_the_favicon(self):
+        html = self.client.get("/").content.decode()
+        self.assertIn('rel="icon" href="/static/icons/favicon.svg"', html)
+        self.assertIn('rel="apple-touch-icon"', html)
+        self.assertIn("icons/favicon.svg", render_to_string("500.html"))
+
+    def test_root_favicon_redirects_to_static_file(self):
+        r = self.client.get("/favicon.ico")
+        self.assertEqual(r.status_code, 301)
+        self.assertEqual(r["Location"], "/static/icons/favicon.ico")

@@ -16,6 +16,15 @@ log = logging.getLogger(__name__)
 SEARCH_DOWN = "Search is waking up or briefly unavailable. Please try again in a few seconds."
 
 
+def favicon(request):
+    """/favicon.ico -> the static icon. Resolved per request: the static manifest may not exist
+    when URLs are first loaded (e.g. in the GitHub Actions embedding job)."""
+    from django.http import HttpResponsePermanentRedirect
+    from django.templatetags.static import static
+
+    return HttpResponsePermanentRedirect(static("icons/favicon.ico"))
+
+
 def health(request):
     """Used by the uptime monitor in Phase 6 to keep the free host awake."""
     return JsonResponse({"status": "ok"})
