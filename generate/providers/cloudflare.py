@@ -22,6 +22,7 @@ class CloudflareProvider(ImageProvider):
             resp = requests.post(
                 url,
                 headers={"Authorization": f"Bearer {settings.CLOUDFLARE_API_TOKEN}"},
+                # FLUX schnell on Workers AI rejects "seed" (400), so it is not sent.
                 json={"prompt": prompt[:2048], "steps": 4},
                 timeout=60,
             )
@@ -42,5 +43,5 @@ class CloudflareProvider(ImageProvider):
             image_bytes=base64.b64decode(image_b64),
             provider=self.name,
             model_name=settings.CLOUDFLARE_MODEL,
-            seed=seed,
+            seed=None,  # Cloudflare picks its own seed and does not return it
         )

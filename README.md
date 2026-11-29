@@ -42,8 +42,8 @@ Run the tests with `python manage.py test`.
 | # | Phase | Hours | Status |
 |---|---|---|---|
 | 0 | Setup: project skeleton, settings from env, base layout, health check | 2 | Done |
-| 1 | Generation: Cloudflare client, quota counter, Pollinations + AI Horde fallbacks, `/api/generate`, save results | 6 | Built, needs live test |
-| 2 | Dataset + embeddings: pick a licensed dataset (30-50k images), CLIP on Kaggle, export ONNX text encoder | 7 | |
+| 1 | Generation: Cloudflare client, quota counter, Pollinations + AI Horde fallbacks, `/api/generate`, save results | 6 | Done |
+| 2 | Dataset + embeddings: DiffusionDB (CC0), CLIP on Kaggle, int8 ONNX text encoder | 7 | Built, needs Kaggle run |
 | 3 | Search backend: pgvector table, `/api/search`, "find similar", pagination | 5 | |
 | 4 | Frontend: masonry grid, infinite scroll, detail page, copy prompt, Generate page, likes/history | 9 | |
 | 5 | Index growth: new generations embedded and added to search | 3 | |
@@ -80,3 +80,31 @@ curl -X POST http://127.0.0.1:8000/api/generate -H "Content-Type: application/js
 ```
 
 Response: `{"image": {...}, "attempts": [...]}` with status 200, or `{"error", "attempts", "samples"}` with status 503.
+
+## Phase 2: Search index
+
+Dataset: [DiffusionDB 2M](https://huggingface.co/datasets/poloclub/diffusiondb), CC0 1.0. Images and prompts with an
+NSFW score above 0.15 are dropped, and at most 2 images are kept per prompt.
+
+### 1. Build the index on Kaggle
+
+1. kaggle.com → Create → New Notebook → File → Import Notebook → `scripts/kaggle_build_index.ipynb`.
+2. Settings: **Accelerator: GPU T4 x1**, **Internet: on** (needs a phone-verified Kaggle account).
+3. Run all. It takes roughly 30-60 minutes and prints sample searches at the end.
+4. Download `visgen_index.zip` from the Output panel.
+
+The zip contains `images/*.webp`, `embeddings.npy` (float16, L2-normalised CLIP ViT-B/32), `metadata.parquet`,
+`manifest.json`, and `text_encoder/` (`text_encoder.onnx` int8 + `tokenizer.json`).
+
+### 2. Use it locally
+
+```bash
+pip install -r requirements.txt
+# unzip into data/visgen_index/  (gitignored)
+python manage.py migrate
+python manage.py import_dataset          # copies thumbnails to media/dataset/ and creates DB rows
+python manage.py search_index "a castle on a hill at sunset"
+```
+
+The website never loads PyTorch. Queries are encoded with onnxruntime + tokenizers, which fits a 512 MB host.
+Phase 3 moves the vectors into pgvector; for now `search/index.py` does a brute-force NumPy search.

@@ -1,3 +1,9 @@
 Django>=5.2,<6
 python-dotenv>=1.0
 requests>=2.32
+# Phase 2: query encoding and index loading (no PyTorch needed on the website)
+numpy>=1.26
+onnxruntime>=1.18
+tokenizers>=0.19
+pandas>=2.2
+pyarrow>=15

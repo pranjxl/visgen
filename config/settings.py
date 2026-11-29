@@ -151,3 +151,6 @@ MAX_PROMPT_LENGTH = 1000
 # Uploaded/generated files. Phase 6 swaps this for Cloudflare R2.
 MEDIA_URL = "/media/"
 MEDIA_ROOT = BASE_DIR / "media"
+
+# Phase 2 search index (unzipped visgen_index.zip from Kaggle)
+VISGEN_INDEX_DIR = Path(os.environ.get("VISGEN_INDEX_DIR", BASE_DIR / "data" / "visgen_index"))

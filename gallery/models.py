@@ -16,6 +16,8 @@ class GeneratedImage(models.Model):
     height = models.PositiveIntegerField(default=1024)
     image = models.FileField(upload_to="generated/%Y/%m/", blank=True)
     image_url = models.URLField(max_length=500, blank=True)  # for externally hosted dataset images
+    external_id = models.CharField(max_length=128, blank=True, db_index=True)  # DiffusionDB image name
+    index_row = models.PositiveIntegerField(null=True, blank=True, unique=True)  # row in embeddings.npy
     source = models.CharField(max_length=16, choices=SOURCE_CHOICES, default=SOURCE_GENERATED)
     liked = models.BooleanField(default=False)
     created_at = models.DateTimeField(auto_now_add=True)
