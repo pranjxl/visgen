@@ -11,6 +11,7 @@ from django.db.models import F
 from django.utils import timezone
 
 from gallery.models import GeneratedImage
+from gallery.thumbs import attach_thumbnail
 
 from .models import DailyUsage
 from .providers import PROVIDER_CHAIN, ProviderError, QuotaExhausted
@@ -88,6 +89,10 @@ def generate_image(prompt: str, width: int = 1024, height: int = 1024, only: str
             height=result.height,
         )
         image.image.save(f"{uuid.uuid4().hex}.{result.extension}", ContentFile(result.image_bytes), save=False)
+        try:
+            attach_thumbnail(image, result.image_bytes)
+        except Exception as exc:  # a bad thumbnail must not lose the image
+            log.warning("thumbnail failed: %s", exc)
         image.save()
         outcome.attempts.append({"provider": provider.name, "status": "ok"})
         outcome.image = image

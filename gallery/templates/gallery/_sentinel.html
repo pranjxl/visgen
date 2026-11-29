@@ -1,0 +1,8 @@
+{% if has_more %}
+<div id="grid-sentinel" {% if oob %}hx-swap-oob="true"{% endif %}
+     hx-get="{{ next_url }}" hx-trigger="intersect once" hx-target="#grid-inbox" hx-swap="beforeend"
+     class="py-10 text-center text-sm text-neutral-500">Loading more…</div>
+{% else %}
+<div id="grid-sentinel" {% if oob %}hx-swap-oob="true"{% endif %}
+     class="py-10 text-center text-sm text-neutral-600">{% if images or oob %}That's everything.{% endif %}</div>
+{% endif %}

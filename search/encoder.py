@@ -32,7 +32,8 @@ class TextEncoder:
     def encode(self, text: str) -> np.ndarray:
         ids = self.tokenizer.encode(text.strip().lower()).ids
         vec = self.session.run(None, {"input_ids": np.asarray([ids], dtype=np.int64)})[0][0]
-        return (vec / np.linalg.norm(vec)).astype(np.float32)
+        norm = np.linalg.norm(vec)
+        return (vec / norm if norm > 1e-12 else vec).astype(np.float32)
 
 
 @lru_cache(maxsize=1)

@@ -1,15 +1,28 @@
 {% if outcome.ok %}
-  <figure class="max-w-xl">
-    <img src="{{ outcome.image.url }}" alt="{{ outcome.image.prompt }}" class="rounded-lg w-full">
-    <figcaption class="mt-3 text-sm text-neutral-400">
-      {{ outcome.image.prompt }}<br>
-      <span class="text-neutral-500">via {{ outcome.image.provider }} · seed {{ outcome.image.seed }}</span>
+  {% with img=outcome.image %}
+  <figure class="overflow-hidden rounded-xl border border-neutral-800 bg-neutral-900">
+    <a href="{% url 'image_detail' img.id %}"><img src="{{ img.url }}" alt="{{ img.prompt|truncatechars:120 }}"
+       style="aspect-ratio: {{ img.width }} / {{ img.height }}" class="block w-full"></a>
+    <figcaption class="space-y-3 p-4">
+      <p id="result-prompt" class="text-sm text-neutral-200">{{ img.prompt }}</p>
+      <div class="flex flex-wrap items-center gap-2 text-sm">
+        <a href="{% url 'image_detail' img.id %}" class="rounded-lg bg-violet-500 hover:bg-violet-400 px-3 py-1.5 font-medium text-white">Open</a>
+        <button data-copy="#result-prompt" class="rounded-lg border border-neutral-700 hover:border-neutral-500 px-3 py-1.5">Copy prompt</button>
+        <a href="{{ img.url }}" download class="rounded-lg border border-neutral-700 hover:border-neutral-500 px-3 py-1.5">Download</a>
+        <span class="text-neutral-500">via {{ img.provider }}</span>
+      </div>
     </figcaption>
   </figure>
+  {% endwith %}
 {% elif outcome %}
-  <p class="text-amber-400 mb-4">Live generation is unavailable right now. Here are some saved images.</p>
-  <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
-    {% for img in samples %}<img src="{{ img.url }}" alt="{{ img.prompt }}" class="rounded-lg">{% empty %}
-    <p class="text-neutral-500">No saved images yet.</p>{% endfor %}
+  <div class="rounded-xl border border-amber-500/40 bg-amber-500/10 p-4 text-amber-200">
+    Live generation is busy right now (all free providers are at their limit). Here are some saved images instead. Try again in a minute.
   </div>
+  {% if samples %}
+  <div class="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+    {% for img in samples %}
+      <a href="{% url 'image_detail' img.id %}"><img src="{{ img.thumb_url }}" alt="{{ img.prompt|truncatechars:80 }}" loading="lazy" class="rounded-lg"></a>
+    {% endfor %}
+  </div>
+  {% endif %}
 {% endif %}

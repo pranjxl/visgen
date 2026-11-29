@@ -44,8 +44,8 @@ Run the tests with `python manage.py test`.
 | 0 | Setup: project skeleton, settings from env, base layout, health check | 2 | Done |
 | 1 | Generation: Cloudflare client, quota counter, Pollinations + AI Horde fallbacks, `/api/generate`, save results | 6 | Done |
 | 2 | Dataset + embeddings: DiffusionDB (CC0), CLIP on Kaggle, int8 ONNX text encoder | 7 | Done |
-| 3 | Search backend: pgvector table, `/api/search`, "find similar", pagination | 5 | Built, needs Neon setup |
-| 4 | Frontend: masonry grid, infinite scroll, detail page, copy prompt, Generate page, likes/history | 9 | |
+| 3 | Search backend: pgvector table, `/api/search`, "find similar", pagination | 5 | Done |
+| 4 | Frontend: masonry grid, infinite scroll, detail page, copy prompt, Generate page, likes/history | 9 | Built, needs your check |
 | 5 | Index growth: new generations embedded and added to search | 3 | |
 | 6 | Deployment: Render, Neon/Supabase, R2, uptime monitor, secrets | 5 | |
 | 7 | Hardening: rate limits, prompt safety filter, error states, demo GIF | 5 | |
@@ -153,3 +153,33 @@ Expect roughly 200-250 MB used in Neon for 40k images.
 
 Each result has `id`, `url`, `prompt`, `width`, `height`, `source`, `provider` and (for searches) `score`.
 `hnsw.ef_search` is raised per query so deep pages still return full results.
+
+## Phase 4: Frontend
+
+Django templates + HTMX + Tailwind, all served from `static/` (no CDNs).
+
+| Page | What it does |
+|---|---|
+| `/` | Hero search, example chips, masonry grid with infinite scroll (HTMX `intersect`) |
+| `/?q=...` | Semantic results; link to generate the query if nothing fits |
+| `/image/<id>/` | Full image, prompt, Copy prompt, Generate with this prompt, Like, Download, similar images |
+| `/generate/` | Prompt box, Surprise me, elapsed timer, result card, saved-image fallback |
+| `/likes/`, `/history/` | Per-visitor likes and generations, stored in the session (no login) |
+
+Generated images get a 512px WebP thumbnail for the grid. For images made before Phase 4:
+
+```bash
+python manage.py migrate
+python manage.py make_thumbnails
+```
+
+### Changing styles
+
+`static/css/app.css` is prebuilt and committed, so deploys don't need Node. If you add or change
+Tailwind classes in templates:
+
+```bash
+cd frontend
+npm install        # once
+npm run build      # or: npm run watch
+```

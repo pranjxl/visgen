@@ -1,7 +1,37 @@
 {% extends "base.html" %}
+{% block title %}{% if q %}{{ q }} · visgen{% else %}visgen · search AI images by meaning{% endif %}{% endblock %}
 {% block content %}
-<h1 class="text-3xl font-bold mb-2">Search AI images by meaning</h1>
-<p class="text-neutral-400 mb-6">Search arrives in Phase 3. Try <a href="/generate/" class="underline">Generate</a>.</p>
-<input disabled placeholder="a cyberpunk city at night, neon rain..."
-       class="w-full max-w-2xl rounded-lg bg-neutral-900 border border-neutral-700 px-4 py-3">
+<section class="{% if q %}mb-6{% else %}mb-10 pt-6 sm:pt-12 text-center{% endif %}">
+  {% if not q %}
+  <h1 class="text-3xl sm:text-5xl font-bold tracking-tight">Search AI images <span class="text-violet-400">by meaning</span></h1>
+  <p class="mt-3 text-neutral-400 max-w-2xl mx-auto">
+    {{ total|floatformat:"0g" }} images indexed with CLIP. Type what you want to see, not the exact words of the prompt.
+  </p>
+  {% endif %}
+  <form action="/" method="get" class="mt-6 flex gap-2 {% if not q %}max-w-2xl mx-auto{% else %}max-w-3xl{% endif %}" role="search">
+    <input type="search" name="q" value="{{ q }}" maxlength="1000" autocomplete="off" {% if not q %}autofocus{% endif %}
+           placeholder="a cozy cabin in a snowy forest at night"
+           aria-label="Search images"
+           class="flex-1 min-w-0 rounded-xl bg-neutral-900 border border-neutral-700 px-4 py-3 text-base focus:outline-none focus:border-violet-500">
+    <button class="rounded-xl bg-violet-500 hover:bg-violet-400 text-white px-5 font-medium">Search</button>
+  </form>
+  {% if not q %}
+  <div class="mt-4 flex flex-wrap justify-center gap-2 text-sm">
+    <a href="/?q=castle+on+a+hill+at+sunset" class="rounded-full border border-neutral-700 px-3 py-1 text-neutral-300 hover:border-violet-500">castle on a hill at sunset</a>
+    <a href="/?q=cyberpunk+street+in+the+rain" class="rounded-full border border-neutral-700 px-3 py-1 text-neutral-300 hover:border-violet-500">cyberpunk street in the rain</a>
+    <a href="/?q=portrait+of+an+old+fisherman" class="rounded-full border border-neutral-700 px-3 py-1 text-neutral-300 hover:border-violet-500">portrait of an old fisherman</a>
+    <a href="/?q=cute+robot+made+of+wood" class="rounded-full border border-neutral-700 px-3 py-1 text-neutral-300 hover:border-violet-500">cute robot made of wood</a>
+    <a href="/?q=underwater+city+bioluminescent" class="rounded-full border border-neutral-700 px-3 py-1 text-neutral-300 hover:border-violet-500">underwater city, bioluminescent</a>
+  </div>
+  {% endif %}
+</section>
+
+{% if q and not images %}
+  <p id="grid-empty" class="text-neutral-400">No images found for “{{ q }}”.
+    <a class="text-violet-400 underline" href="/generate/?prompt={{ q|urlencode }}">Generate it instead →</a></p>
+{% else %}
+  {% if q %}<p class="mb-4 text-sm text-neutral-500">Closest matches for “{{ q }}” ·
+    <a class="text-violet-400 hover:underline" href="/generate/?prompt={{ q|urlencode }}">generate this prompt</a></p>{% endif %}
+  {% include "gallery/_grid.html" %}
+{% endif %}
 {% endblock %}

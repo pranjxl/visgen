@@ -10,3 +10,4 @@ media/
 data/
 *.faiss
 *.npy
+frontend/node_modules/

@@ -10,7 +10,7 @@ urlpatterns = [
     path("health/", gallery_views.health, name="health"),
     path("", include("generate.urls")),
     path("", include("search.urls")),
-    path("", gallery_views.home, name="home"),
+    path("", include("gallery.urls")),
 ]
 
 if settings.DEBUG:

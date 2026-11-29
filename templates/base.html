@@ -1,19 +1,29 @@
-<!doctype html>
+{% load static %}<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block title %}visgen{% endblock %}</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://unpkg.com/htmx.org@2.0.4"></script>
+  <title>{% block title %}visgen · search AI images by meaning{% endblock %}</title>
+  <meta name="description" content="Search 40,000 AI-generated images by meaning with CLIP, and generate new ones for free.">
+  <link rel="stylesheet" href="{% static 'css/app.css' %}">
+  <script src="{% static 'vendor/htmx-2.0.4.min.js' %}" defer></script>
+  <script src="{% static 'js/visgen.js' %}" defer></script>
 </head>
-<body class="bg-neutral-950 text-neutral-100 min-h-screen">
-  <nav class="flex items-center gap-6 px-6 py-4 border-b border-neutral-800">
-    <a href="/" class="font-semibold text-lg">visgen</a>
-    <a href="/" class="text-neutral-400 hover:text-white">Search</a>
-    <a href="/generate/" class="text-neutral-400 hover:text-white">Generate</a>
+<body class="bg-neutral-950 text-neutral-100 min-h-screen flex flex-col"
+      hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
+  {% with path=request.path %}
+  <nav class="sticky top-0 z-20 flex items-center gap-1 sm:gap-2 px-4 sm:px-6 py-3 border-b border-neutral-800 bg-neutral-950/90 backdrop-blur">
+    <a href="/" class="font-semibold text-lg tracking-tight mr-3">vis<span class="text-violet-400">gen</span></a>
+    <a href="/" class="px-3 py-1.5 rounded-md text-sm {% if path == '/' or path|slice:':7' == '/image/' %}bg-neutral-800 text-white{% else %}text-neutral-400 hover:text-white{% endif %}">Search</a>
+    <a href="/generate/" class="px-3 py-1.5 rounded-md text-sm {% if path == '/generate/' %}bg-neutral-800 text-white{% else %}text-neutral-400 hover:text-white{% endif %}">Generate</a>
+    <a href="/likes/" class="px-3 py-1.5 rounded-md text-sm {% if path == '/likes/' %}bg-neutral-800 text-white{% else %}text-neutral-400 hover:text-white{% endif %}">Likes</a>
+    <a href="/history/" class="px-3 py-1.5 rounded-md text-sm {% if path == '/history/' %}bg-neutral-800 text-white{% else %}text-neutral-400 hover:text-white{% endif %}">History</a>
   </nav>
-  <main class="px-6 py-8">{% block content %}{% endblock %}</main>
-  <footer class="px-6 py-6 text-sm text-neutral-500">Made by Pranjal Singh</footer>
+  {% endwith %}
+  <main class="flex-1 px-4 sm:px-6 py-6 sm:py-8 w-full max-w-[1800px] mx-auto">{% block content %}{% endblock %}</main>
+  <footer class="px-6 py-6 text-sm text-neutral-500 border-t border-neutral-900 flex flex-wrap gap-x-4 gap-y-1 justify-between">
+    <span>Made by Pranjal Singh</span>
+    <span>Search: CLIP + pgvector · Images: DiffusionDB (CC0) and FLUX.1 schnell</span>
+  </footer>
 </body>
 </html>

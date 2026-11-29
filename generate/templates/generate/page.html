@@ -1,14 +1,29 @@
 {% extends "base.html" %}
 {% block title %}Generate · visgen{% endblock %}
 {% block content %}
-<h1 class="text-3xl font-bold mb-6">Generate an image</h1>
-<form hx-post="/generate/" hx-target="#result" hx-indicator="#spinner" class="flex gap-3 max-w-3xl">
-  {% csrf_token %}
-  <input name="prompt" required maxlength="1000" value="{{ prompt|default:'' }}"
-         placeholder="a lighthouse on a cliff at sunset, oil painting"
-         class="flex-1 rounded-lg bg-neutral-900 border border-neutral-700 px-4 py-3">
-  <button class="rounded-lg bg-white text-black px-5 font-medium">Generate</button>
-</form>
-<p id="spinner" class="htmx-indicator mt-4 text-neutral-400">Generating… free providers can take up to a couple of minutes.</p>
-<div id="result" class="mt-8">{% include "generate/_result.html" %}</div>
+<div class="mx-auto max-w-3xl">
+  <h1 class="text-3xl font-bold tracking-tight">Generate an image</h1>
+  <p class="mt-2 text-sm text-neutral-400">FLUX.1 schnell on free GPUs. If one service is busy, the next one takes over, so it can take from a few seconds to a couple of minutes.</p>
+
+  <form id="gen-form" hx-post="/generate/" hx-target="#result" hx-indicator="#gen-wait" hx-disabled-elt="#gen-submit, #surprise"
+        class="mt-6 space-y-3">
+    <textarea id="gen-prompt" name="prompt" required maxlength="1000" rows="3"
+              placeholder="a lighthouse on a cliff at sunset, oil painting"
+              class="w-full rounded-xl bg-neutral-900 border border-neutral-700 px-4 py-3 focus:outline-none focus:border-violet-500">{{ prompt }}</textarea>
+    <div class="flex flex-wrap items-center gap-2">
+      <button id="gen-submit" class="rounded-xl bg-violet-500 hover:bg-violet-400 disabled:opacity-50 px-5 py-2.5 font-medium text-white">Generate</button>
+      <button id="surprise" type="button" class="rounded-xl border border-neutral-700 hover:border-neutral-500 disabled:opacity-50 px-4 py-2.5 text-sm">Surprise me</button>
+      <span class="text-xs text-neutral-500">Ctrl + Enter to generate</span>
+    </div>
+  </form>
+
+  <div id="gen-wait" class="htmx-indicator mt-6 rounded-xl border border-neutral-800 bg-neutral-900 p-6">
+    <div class="flex items-center gap-3">
+      <span class="h-4 w-4 animate-spin rounded-full border-2 border-violet-400 border-t-transparent"></span>
+      <span>Generating… <span id="gen-elapsed" class="tabular-nums text-neutral-400">0s</span></span>
+    </div>
+  </div>
+
+  <div id="result" class="mt-8">{% include "generate/_result.html" %}</div>
+</div>
 {% endblock %}

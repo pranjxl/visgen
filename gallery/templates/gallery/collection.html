@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}{{ title }} · visgen{% endblock %}
+{% block content %}
+<h1 class="mb-1 text-2xl font-bold">{{ title }}</h1>
+<p class="mb-6 text-sm text-neutral-500">Saved in this browser only.</p>
+{% if images %}
+  {% include "gallery/_grid.html" with has_more=False %}
+{% else %}
+  <p class="text-neutral-400">{{ empty }}</p>
+{% endif %}
+{% endblock %}

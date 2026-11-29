@@ -1,0 +1,9 @@
+<a href="{% url 'image_detail' img.id %}" class="card group relative block overflow-hidden rounded-lg bg-neutral-900"
+   data-w="{{ img.width }}" data-h="{{ img.height }}">
+  <img src="{{ img.thumb_url }}" alt="{{ img.prompt|truncatechars:120 }}" loading="lazy" decoding="async"
+       style="aspect-ratio: {{ img.width }} / {{ img.height }}"
+       class="block w-full h-auto transition duration-300 group-hover:scale-[1.03]">
+  <div class="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/40 to-transparent p-3 pt-8 text-xs leading-snug text-neutral-100 opacity-0 transition group-hover:opacity-100">
+    <p class="line-clamp-3">{{ img.prompt }}</p>
+  </div>
+</a>

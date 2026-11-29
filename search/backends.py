@@ -12,6 +12,8 @@ from .models import ImageEmbedding
 def nearest(vector, limit: int, offset: int = 0, exclude_id: int | None = None):
     """Return [(image_id, similarity)] ordered best first."""
     vector = np.asarray(vector, dtype=np.float32)
+    if not np.isfinite(vector).all() or not vector.any():
+        return []  # nothing meaningful to compare against
     if connection.vendor == "postgresql":
         return _nearest_pg(vector, limit, offset, exclude_id)
     return _nearest_numpy(vector, limit, offset, exclude_id)

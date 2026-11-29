@@ -15,6 +15,7 @@ class GeneratedImage(models.Model):
     width = models.PositiveIntegerField(default=1024)
     height = models.PositiveIntegerField(default=1024)
     image = models.FileField(upload_to="generated/%Y/%m/", blank=True)
+    thumb = models.FileField(upload_to="thumbs/%Y/%m/", blank=True)  # 512px WebP for grids
     image_url = models.URLField(max_length=500, blank=True)  # for externally hosted dataset images
     external_id = models.CharField(max_length=128, blank=True, db_index=True)  # DiffusionDB image name
     index_row = models.PositiveIntegerField(null=True, blank=True, unique=True)  # row in embeddings.npy
@@ -31,3 +32,11 @@ class GeneratedImage(models.Model):
     @property
     def url(self):
         return self.image.url if self.image else self.image_url
+
+    @property
+    def thumb_url(self):
+        return self.thumb.url if self.thumb else self.url
+
+    @property
+    def aspect_ratio(self):
+        return f"{self.width} / {self.height}"
