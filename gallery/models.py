@@ -21,6 +21,7 @@ class GeneratedImage(models.Model):
     index_row = models.PositiveIntegerField(null=True, blank=True, unique=True)  # row in embeddings.npy
     source = models.CharField(max_length=16, choices=SOURCE_CHOICES, default=SOURCE_GENERATED)
     liked = models.BooleanField(default=False)
+    embed_error = models.CharField(max_length=255, blank=True)  # last embedding failure, if any
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:

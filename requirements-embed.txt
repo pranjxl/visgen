@@ -1,0 +1,6 @@
+# Only for the embedding job (your PC or GitHub Actions), never the web server.
+# CPU-only torch keeps the download small:
+#   pip install torch --index-url https://download.pytorch.org/whl/cpu
+#   pip install -r requirements-embed.txt
+torch>=2.2
+transformers>=4.40

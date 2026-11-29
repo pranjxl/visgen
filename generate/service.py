@@ -12,6 +12,7 @@ from django.utils import timezone
 
 from gallery.models import GeneratedImage
 from gallery.thumbs import attach_thumbnail
+from search.dispatch import request_embedding
 
 from .models import DailyUsage
 from .providers import PROVIDER_CHAIN, ProviderError, QuotaExhausted
@@ -94,6 +95,7 @@ def generate_image(prompt: str, width: int = 1024, height: int = 1024, only: str
         except Exception as exc:  # a bad thumbnail must not lose the image
             log.warning("thumbnail failed: %s", exc)
         image.save()
+        request_embedding()  # no-op unless the GitHub workflow is configured (Phase 6)
         outcome.attempts.append({"provider": provider.name, "status": "ok"})
         outcome.image = image
         return outcome

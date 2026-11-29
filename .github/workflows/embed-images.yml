@@ -1,0 +1,47 @@
+# Embeds newly generated images with CLIP and writes the vectors to Neon.
+# Runs on a free GitHub runner (7 GB RAM), so the 512 MB web server never loads PyTorch.
+# Active after Phase 6 (needs DATABASE_URL and R2 secrets in the repo settings).
+name: Embed new images
+
+on:
+  repository_dispatch:
+    types: [embed-images]       # sent by the website right after a generation
+  schedule:
+    - cron: "17 */6 * * *"      # safety net every 6 hours
+  workflow_dispatch:            # manual "Run workflow" button
+
+concurrency:
+  group: embed-images
+  cancel-in-progress: false     # a dispatch during a run queues one more run
+
+jobs:
+  embed:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      DJANGO_SECRET_KEY: ${{ secrets.DJANGO_SECRET_KEY }}
+      DJANGO_DEBUG: "0"
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      # Phase 6 storage settings (Cloudflare R2):
+      R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+      R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+      R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+      R2_BUCKET: ${{ secrets.R2_BUCKET }}
+      R2_PUBLIC_URL: ${{ secrets.R2_PUBLIC_URL }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Cache CLIP weights
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/huggingface
+          key: clip-vit-base-patch32
+      - name: Install
+        run: |
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -r requirements.txt -r requirements-embed.txt
+      - name: Embed pending images
+        run: python manage.py embed_pending --limit 500 --retry-failed

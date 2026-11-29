@@ -164,3 +164,9 @@ VISGEN_INDEX_DIR = Path(os.environ.get("VISGEN_INDEX_DIR", BASE_DIR / "data" / "
 SEARCH_PAGE_SIZE = 30
 SEARCH_MAX_PAGES = 10
 EMBEDDING_DIM = 512
+
+# Phase 5: embedding new images (runs as a separate job, never inside the web process)
+CLIP_MODEL_NAME = os.environ.get("CLIP_MODEL_NAME", "openai/clip-vit-base-patch32")
+# Optional: after each generation, ask GitHub Actions to embed it (see .github/workflows/embed-images.yml)
+GITHUB_DISPATCH_REPO = os.environ.get("GITHUB_DISPATCH_REPO", "")    # e.g. pranjxl/visgen
+GITHUB_DISPATCH_TOKEN = os.environ.get("GITHUB_DISPATCH_TOKEN", "")  # fine-grained token, Contents: read & write

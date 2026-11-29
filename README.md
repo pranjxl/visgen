@@ -45,8 +45,8 @@ Run the tests with `python manage.py test`.
 | 1 | Generation: Cloudflare client, quota counter, Pollinations + AI Horde fallbacks, `/api/generate`, save results | 6 | Done |
 | 2 | Dataset + embeddings: DiffusionDB (CC0), CLIP on Kaggle, int8 ONNX text encoder | 7 | Done |
 | 3 | Search backend: pgvector table, `/api/search`, "find similar", pagination | 5 | Done |
-| 4 | Frontend: masonry grid, infinite scroll, detail page, copy prompt, Generate page, likes/history | 9 | Built, needs your check |
-| 5 | Index growth: new generations embedded and added to search | 3 | |
+| 4 | Frontend: masonry grid, infinite scroll, detail page, copy prompt, Generate page, likes/history | 9 | Done |
+| 5 | Index growth: new generations embedded and added to search | 3 | Built, needs your check |
 | 6 | Deployment: Render, Neon/Supabase, R2, uptime monitor, secrets | 5 | |
 | 7 | Hardening: rate limits, prompt safety filter, error states, demo GIF | 5 | |
 | | **Total** | **~42** | |
@@ -183,3 +183,27 @@ cd frontend
 npm install        # once
 npm run build      # or: npm run watch
 ```
+
+## Phase 5: New images join the search index
+
+Embedding needs PyTorch, which would not fit next to the website in 512 MB. So it runs as a
+**separate job**, and the website never imports torch:
+
+- **Locally:** run `embed_pending` yourself, or leave it running with `--loop`.
+- **After deploy:** each generation sends a `repository_dispatch` to GitHub, and
+  `.github/workflows/embed-images.yml` embeds the image on a free runner and writes the vector to Neon.
+  A 6-hourly schedule catches anything missed. This activates in Phase 6.
+
+The job uses the same model, processor and eager attention as the Kaggle notebook, and embeds the
+512px WebP thumbnail like the dataset did, so new vectors are comparable with the 40k dataset vectors.
+
+```bash
+pip install torch --index-url https://download.pytorch.org/whl/cpu   # skip if you already have torch
+pip install -r requirements-embed.txt
+python manage.py migrate
+python manage.py check_embedder -n 32        # re-embeds dataset images; should print >= 0.99
+python manage.py embed_pending               # embeds every image without a vector
+python manage.py embed_pending --loop        # keep watching for new generations (Ctrl+C to stop)
+```
+
+Images that cannot be opened are marked with `embed_error` and skipped; retry them with `--retry-failed`.
