@@ -225,7 +225,8 @@ def main():
     df = pick_rows()
     df = extract_thumbnails(df)
 
-    model = CLIPModel.from_pretrained(CLIP_MODEL).to(device).eval()
+    # "eager" attention exports to ONNX correctly; the default SDPA path drifted (cosine ~0.88).
+    model = CLIPModel.from_pretrained(CLIP_MODEL, attn_implementation="eager").to(device).eval()
     processor = CLIPProcessor.from_pretrained(CLIP_MODEL)
     emb = embed_images(df, model, processor, device)
     np.save(OUT / "embeddings.npy", emb.astype(np.float16))
@@ -239,7 +240,8 @@ def main():
     tokenizer = CLIPTokenizerFast.from_pretrained(CLIP_MODEL)
     enc_dir.mkdir(parents=True, exist_ok=True)
     tokenizer.backend_tokenizer.save(str(enc_dir / "tokenizer.json"))
-    onnx_path, wrapper = export_text_encoder(model.float().cpu(), enc_dir)
+    # FP32 export; scripts/shrink_text_encoder.py makes smaller weight-only versions later.
+    onnx_path, wrapper = export_text_encoder(model.float().cpu(), enc_dir, quantize=False)
     test_prompts = ["a castle on a hill at sunset", "portrait of a cyberpunk woman, neon", "a cute cat"]
     worst = onnx_matches_torch(onnx_path, wrapper, [tokenizer(p)["input_ids"] for p in test_prompts])
     print(f"ONNX vs PyTorch worst cosine: {worst:.4f}")

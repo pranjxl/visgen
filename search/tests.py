@@ -12,10 +12,12 @@ from django.test import TestCase, override_settings
 
 from gallery.models import GeneratedImage
 from search import encoder as encoder_mod
-from search import index as index_mod
+from search import services
+from search.backends import nearest
+from search.models import ImageEmbedding
 
 VOCAB = ["[UNK]", "castle", "hill", "cat", "cute", "ramen", "bowl", "a", "on"]
-DIM = len(VOCAB)
+DIM = 512  # real CLIP size; words use the first len(VOCAB) dimensions
 
 
 def build_fake_index(root: Path):
@@ -32,7 +34,7 @@ def build_fake_index(root: Path):
     tok.pre_tokenizer = pre_tokenizers.Whitespace()
     tok.save(str(enc / "tokenizer.json"))
     # "Encoder": one-hot embedding per token, averaged. Enough to make search deterministic.
-    table = np.eye(DIM, dtype=np.float32)
+    table = np.eye(len(VOCAB), DIM, dtype=np.float32)
     table[0] = 0
     graph = helper.make_graph(
         [helper.make_node("Gather", ["table", "input_ids"], ["g"], axis=0),
@@ -81,28 +83,55 @@ class Phase2PipelineTests(TestCase):
 
     def setUp(self):
         encoder_mod.get_encoder.cache_clear()
-        index_mod.load_embeddings.cache_clear()
+        services._query_vector.cache_clear()
+
+    def load(self):
+        call_command("import_dataset", stdout=StringIO())
+        call_command("load_embeddings", stdout=StringIO())
+        return {img.index_row: img.id for img in GeneratedImage.objects.all()}
 
     def test_encoder_is_normalised(self):
         v = encoder_mod.get_encoder().encode("A Cute CAT")
         self.assertAlmostEqual(float(np.linalg.norm(v)), 1.0, places=5)
 
-    def test_search_ranks_right_image_first(self):
-        vec = encoder_mod.get_encoder().encode("cute cat")
-        self.assertEqual(index_mod.top_k(vec, 3)[0][0], 1)
-        vec = encoder_mod.get_encoder().encode("ramen bowl")
-        self.assertEqual(index_mod.top_k(vec, 3)[0][0], 2)
-
-    def test_import_then_search_command(self):
-        out = StringIO()
-        call_command("import_dataset", stdout=out)
-        self.assertIn("Imported 3", out.getvalue())
+    def test_import_and_load_are_idempotent(self):
+        self.load()
+        self.load()
         self.assertEqual(GeneratedImage.objects.filter(source="dataset").count(), 3)
+        self.assertEqual(ImageEmbedding.objects.count(), 3)
         self.assertTrue((self.tmp / "media" / "dataset" / "img0.webp").exists())
 
-        call_command("import_dataset", stdout=out)  # second run adds nothing
-        self.assertEqual(GeneratedImage.objects.count(), 3)
+    def test_search_ranks_right_image_first(self):
+        ids = self.load()
+        self.assertEqual(nearest(services.query_vector("cute cat"), 3)[0][0], ids[1])
+        self.assertEqual(nearest(services.query_vector("ramen bowl"), 3)[0][0], ids[2])
 
+    def test_search_api(self):
+        ids = self.load()
+        r = self.client.get("/api/search", {"q": "castle on a hill"}).json()
+        self.assertEqual(r["results"][0]["id"], ids[0])
+        self.assertEqual(r["results"][0]["prompt"], "a castle on a hill")
+        self.assertGreater(r["results"][0]["score"], r["results"][-1]["score"])
+        self.assertFalse(r["has_more"])
+
+        r = self.client.get("/api/search").json()  # empty query lists newest images
+        self.assertEqual(len(r["results"]), 3)
+
+    def test_similar_api_excludes_itself(self):
+        ids = self.load()
+        r = self.client.get(f"/api/images/{ids[1]}/similar").json()
+        self.assertNotIn(ids[1], [x["id"] for x in r["results"]])
+        self.assertEqual(len(r["results"]), 2)
+        self.assertEqual(self.client.get("/api/images/999999/similar").status_code, 404)
+
+    def test_image_detail_api(self):
+        ids = self.load()
+        r = self.client.get(f"/api/images/{ids[2]}").json()
+        self.assertEqual(r["prompt"], "a bowl of ramen")
+        self.assertEqual(r["source"], "dataset")
+
+    def test_search_command(self):
+        self.load()
         out = StringIO()
         call_command("search_index", "castle on a hill", "-k", "1", stdout=out)
         self.assertIn("a castle on a hill", out.getvalue())

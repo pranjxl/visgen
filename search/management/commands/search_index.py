@@ -1,31 +1,32 @@
-from django.core.management.base import BaseCommand
+import time
 
-from gallery.models import GeneratedImage
+from django.core.management.base import BaseCommand
+from django.db import connection
+
+from search import services
 from search.encoder import get_encoder
-from search.index import top_k
 
 
 class Command(BaseCommand):
-    help = 'Search the Phase 2 index from the terminal: python manage.py search_index "a castle at sunset"'
+    help = 'Search from the terminal: python manage.py search_index "a castle at sunset"'
 
     def add_arguments(self, parser):
         parser.add_argument("query")
         parser.add_argument("-k", type=int, default=8)
 
     def handle(self, *args, query, k, **opts):
-        import time
+        t0 = time.perf_counter()
+        get_encoder()  # load the model first so the timings below are per query
+        t1 = time.perf_counter()
+        vec = services.query_vector(query)
+        t2 = time.perf_counter()
+        from search.backends import nearest
 
-        t = time.perf_counter()
-        vec = get_encoder().encode(query)
-        t_enc = time.perf_counter() - t
-        hits = top_k(vec, k)
-        t_all = time.perf_counter() - t
-        by_row = {
-            img.index_row: img
-            for img in GeneratedImage.objects.filter(index_row__in=[i for i, _ in hits])
-        }
-        for row, score in hits:
-            img = by_row.get(row)
-            label = img.prompt[:100] if img else "(row not imported, run import_dataset)"
-            self.stdout.write(f"{score:.3f}  #{row:<6} {label}")
-        self.stdout.write(self.style.SUCCESS(f"encode {t_enc * 1000:.0f} ms, total {t_all * 1000:.0f} ms"))
+        hits = nearest(vec, limit=k)
+        t3 = time.perf_counter()
+        for (img, score) in services._hydrate(hits):
+            self.stdout.write(f"{score:.3f}  #{img.id:<6} {img.prompt[:100]}")
+        self.stdout.write(self.style.SUCCESS(
+            f"backend {connection.vendor}: model load {(t1 - t0) * 1000:.0f} ms, "
+            f"encode {(t2 - t1) * 1000:.0f} ms, search {(t3 - t2) * 1000:.0f} ms"
+        ))

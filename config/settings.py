@@ -13,6 +13,7 @@ https://docs.djangoproject.com/en/5.2/ref/settings/
 import os
 from pathlib import Path
 
+import dj_database_url
 from dotenv import load_dotenv
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
@@ -45,6 +46,7 @@ INSTALLED_APPS = [
     "generate",
     "search",
 ]
+
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
@@ -79,11 +81,14 @@ WSGI_APPLICATION = "config.wsgi.application"
 # Database
 # https://docs.djangoproject.com/en/5.2/ref/settings/#databases
 
+# Local dev falls back to SQLite (search then uses a NumPy brute-force fallback).
+# Set DATABASE_URL to Postgres with pgvector (e.g. Neon) to use the real vector index.
 DATABASES = {
-    "default": {
-        "ENGINE": "django.db.backends.sqlite3",
-        "NAME": BASE_DIR / "db.sqlite3",
-    }
+    "default": dj_database_url.config(
+        default=f"sqlite:///{BASE_DIR / 'db.sqlite3'}",
+        conn_max_age=60,
+        conn_health_checks=True,
+    )
 }
 
 
@@ -154,3 +159,8 @@ MEDIA_ROOT = BASE_DIR / "media"
 
 # Phase 2 search index (unzipped visgen_index.zip from Kaggle)
 VISGEN_INDEX_DIR = Path(os.environ.get("VISGEN_INDEX_DIR", BASE_DIR / "data" / "visgen_index"))
+
+# Phase 3 search
+SEARCH_PAGE_SIZE = 30
+SEARCH_MAX_PAGES = 10
+EMBEDDING_DIM = 512

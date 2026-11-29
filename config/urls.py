@@ -9,6 +9,7 @@ urlpatterns = [
     path("admin/", admin.site.urls),
     path("health/", gallery_views.health, name="health"),
     path("", include("generate.urls")),
+    path("", include("search.urls")),
     path("", gallery_views.home, name="home"),
 ]
 

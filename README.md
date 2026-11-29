@@ -43,8 +43,8 @@ Run the tests with `python manage.py test`.
 |---|---|---|---|
 | 0 | Setup: project skeleton, settings from env, base layout, health check | 2 | Done |
 | 1 | Generation: Cloudflare client, quota counter, Pollinations + AI Horde fallbacks, `/api/generate`, save results | 6 | Done |
-| 2 | Dataset + embeddings: DiffusionDB (CC0), CLIP on Kaggle, int8 ONNX text encoder | 7 | Built, needs Kaggle run |
-| 3 | Search backend: pgvector table, `/api/search`, "find similar", pagination | 5 | |
+| 2 | Dataset + embeddings: DiffusionDB (CC0), CLIP on Kaggle, int8 ONNX text encoder | 7 | Done |
+| 3 | Search backend: pgvector table, `/api/search`, "find similar", pagination | 5 | Built, needs Neon setup |
 | 4 | Frontend: masonry grid, infinite scroll, detail page, copy prompt, Generate page, likes/history | 9 | |
 | 5 | Index growth: new generations embedded and added to search | 3 | |
 | 6 | Deployment: Render, Neon/Supabase, R2, uptime monitor, secrets | 5 | |
@@ -107,4 +107,49 @@ python manage.py search_index "a castle on a hill at sunset"
 ```
 
 The website never loads PyTorch. Queries are encoded with onnxruntime + tokenizers, which fits a 512 MB host.
-Phase 3 moves the vectors into pgvector; for now `search/index.py` does a brute-force NumPy search.
+Phase 3 moves the vectors into pgvector (see below).
+
+### Shrink the text encoder (do this before deploying)
+
+The FP32 encoder needs about 400 MB of RAM, too much for a 512 MB host next to Django.
+
+```bash
+pip install onnx onnx_ir psutil
+python scripts/shrink_text_encoder.py data/visgen_index
+```
+
+It builds weight-only quantized candidates (activations stay FP32, unlike dynamic INT8, which dropped
+cosine to about 0.89) and prints size, RAM, speed, cosine and top-10 overlap vs FP32 on real prompts.
+Pick the smallest with min cosine >= 0.99 and overlap >= 0.9. Rename the FP32 file to
+`text_encoder_fp32.onnx` as a backup, then copy the chosen candidate to `text_encoder.onnx`.
+
+## Phase 3: Vector search
+
+Vectors live in `search.ImageEmbedding` (`vector(512)`), with an HNSW cosine index on Postgres.
+Without `DATABASE_URL`, SQLite is used and search falls back to NumPy brute force (fine for development).
+
+### Set up Neon (free: 1 GB per project, no card)
+
+1. Create a project at neon.com and copy the connection string (with `?sslmode=require`).
+2. Put it in `.env` as `DATABASE_URL=...`.
+3. Load everything:
+
+```bash
+python manage.py migrate            # creates the vector extension, table and HNSW index
+python manage.py import_dataset --no-copy   # thumbnails are already in media/dataset/
+python manage.py load_embeddings    # drops the index, bulk-loads, rebuilds it once
+python manage.py search_index "a castle on a hill at sunset"
+```
+
+Expect roughly 200-250 MB used in Neon for 40k images.
+
+### API
+
+| Endpoint | Returns |
+|---|---|
+| `GET /api/search?q=castle+at+sunset&page=1` | 30 results per page, up to 10 pages; empty `q` lists newest |
+| `GET /api/images/<id>` | prompt, size, model, seed, source |
+| `GET /api/images/<id>/similar?page=1` | images closest to that image's CLIP vector |
+
+Each result has `id`, `url`, `prompt`, `width`, `height`, `source`, `provider` and (for searches) `score`.
+`hnsw.ef_search` is raised per query so deep pages still return full results.
